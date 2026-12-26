@@ -1,0 +1,20 @@
+{
+  "node_id": "mac-server",
+  "smc_path": "/usr/local/bin/smc",
+  "powerlog_path": "/Applications/Intel_Power_Gadget/PowerLog",
+  "ssd_mount": null,
+  "smc_enabled": true,
+  "powerlog_enabled": true,
+  "smc_bulk": true,
+  "smc_interval": 30,
+  "powerlog_interval": 60,
+  "ssd_interval": 600,
+  "mqtt": {
+    "host": "mqtt.example.org",
+    "port": 8883,
+    "username": "telemetry",
+    "password_file": "mqtt.secret",
+    "tls": true,
+    "ca_file": null
+  }
+}
