@@ -1,0 +1,8 @@
+TC0P  [sp78]  62.50
+TC1C  [sp78]  63.00
+TC2C  [sp78]  61.00
+TCSA  [sp78]  60.00
+TPCD  [sp78]  58.00
+F0Ac  [fpe2]  Fan speed: 2700 RPM
+PCPT  [flt ]  8.25
+ZZZZ  [sp78]  99
