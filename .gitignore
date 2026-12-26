@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+config.json
+*.secret
+*.pem
+.env
+*.log
+.DS_Store
