@@ -1,0 +1,4 @@
+System Time,CPU Utilization(%),CPU Frequency_0(MHz),CPU Min Frequency_0(MHz),CPU Max Frequency_0(MHz),CPU Requsted Frequency_0(MHz)
+12:00:00:000,10,1600,800,2300,1600
+12:00:01:000,15,1700,800,2400,1700
+Summary,99,9999,9999,9999,9999
