@@ -1,0 +1,105 @@
+# Merge into configuration.yaml under the single existing mqtt: key.
+mqtt:
+  sensor:
+    - name: "Mac Server CPU package temperature"
+      unique_id: "mac_server_cpu_package_temp"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.cpu_package_temp | default(none) }}"
+      unit_of_measurement: "°C"
+      state_class: measurement
+      expire_after: 90
+      device_class: temperature
+    - name: "Mac Server CPU core 1 temperature"
+      unique_id: "mac_server_core1_temp"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.core1_temp | default(none) }}"
+      unit_of_measurement: "°C"
+      state_class: measurement
+      expire_after: 90
+      device_class: temperature
+    - name: "Mac Server CPU core 2 temperature"
+      unique_id: "mac_server_core2_temp"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.core2_temp | default(none) }}"
+      unit_of_measurement: "°C"
+      state_class: measurement
+      expire_after: 90
+      device_class: temperature
+    - name: "Mac Server SMC package temperature"
+      unique_id: "mac_server_package_temp"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.package_temp | default(none) }}"
+      unit_of_measurement: "°C"
+      state_class: measurement
+      expire_after: 90
+      device_class: temperature
+    - name: "Mac Server GPU temperature"
+      unique_id: "mac_server_gpu_temp"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.gpu_temp | default(none) }}"
+      unit_of_measurement: "°C"
+      state_class: measurement
+      expire_after: 90
+      device_class: temperature
+    - name: "Mac Server Fan speed"
+      unique_id: "mac_server_fan_speed"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.fan_speed | default(none) }}"
+      unit_of_measurement: "rpm"
+      state_class: measurement
+      expire_after: 90
+    - name: "Mac Server Processor power"
+      unique_id: "mac_server_processor_power"
+      state_topic: "macos-telemetry/mac-server/smc"
+      value_template: "{{ value_json.processor_power | default(none) }}"
+      unit_of_measurement: "W"
+      state_class: measurement
+      expire_after: 90
+      device_class: power
+    - name: "Mac Server CPU utilisation"
+      unique_id: "mac_server_cpu_util"
+      state_topic: "macos-telemetry/mac-server/powerlog"
+      value_template: "{{ value_json.cpu_util | default(none) }}"
+      unit_of_measurement: "%"
+      state_class: measurement
+      expire_after: 180
+    - name: "Mac Server CPU frequency"
+      unique_id: "mac_server_cpu_freq"
+      state_topic: "macos-telemetry/mac-server/powerlog"
+      value_template: "{{ value_json.cpu_freq | default(none) }}"
+      unit_of_measurement: "MHz"
+      state_class: measurement
+      expire_after: 180
+      device_class: frequency
+    - name: "Mac Server CPU min frequency"
+      unique_id: "mac_server_cpu_min_freq"
+      state_topic: "macos-telemetry/mac-server/powerlog"
+      value_template: "{{ value_json.cpu_min_freq | default(none) }}"
+      unit_of_measurement: "MHz"
+      state_class: measurement
+      expire_after: 180
+      device_class: frequency
+    - name: "Mac Server CPU max frequency"
+      unique_id: "mac_server_cpu_max_freq"
+      state_topic: "macos-telemetry/mac-server/powerlog"
+      value_template: "{{ value_json.cpu_max_freq | default(none) }}"
+      unit_of_measurement: "MHz"
+      state_class: measurement
+      expire_after: 180
+      device_class: frequency
+    - name: "Mac Server CPU requested frequency"
+      unique_id: "mac_server_cpu_req_freq"
+      state_topic: "macos-telemetry/mac-server/powerlog"
+      value_template: "{{ value_json.cpu_req_freq | default(none) }}"
+      unit_of_measurement: "MHz"
+      state_class: measurement
+      expire_after: 180
+      device_class: frequency
+    - name: "Mac Server External SSD free space"
+      unique_id: "mac_server_free_gb"
+      state_topic: "macos-telemetry/mac-server/ssd"
+      value_template: "{{ value_json.free_gb | default(none) }}"
+      unit_of_measurement: "GB"
+      state_class: measurement
+      expire_after: 1800
+      device_class: data_size
