@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.2 — Swift builds and release verification
+
+- Swift is the primary implementation. Python v0.2.0 remains available for existing launchd installations in maintenance mode.
+- Build the Swift package, Intel menu bar app, sampler and offline reporter in GitHub Actions. Run all four Swift test suites, including MQTT against a temporary broker.
+- Validate the Intel architecture, macOS 14 deployment target, bundle version and signatures before packaging the app and command-line tools separately with SHA-256 checksums.
+- Make the monitoring test wait for actual samples on busy runners. Keep the one-second polling assertion.
+- Separate installation, Home Assistant, hardware compatibility, build and Python maintenance instructions.
+
+No changes to MQTT payloads, sampling defaults or existing Python installations.
+
 ## v0.5.1 — native Swift prerelease
 
 First published Swift build. The Python v0.2.0 service and its configuration remain unchanged.

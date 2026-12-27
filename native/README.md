@@ -1,6 +1,8 @@
-# Mac Telemetry 0.5.1
+# Mac Telemetry 0.5.2
 
-Open **Mac Telemetry 0.5.1.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with 0.5.0. Quit that build before starting this one. It starts with MQTT publishing off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+Open **Mac Telemetry 0.5.2.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. It starts with MQTT publishing off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+
+[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.2) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
 
 ## Monitor this Mac
 
@@ -17,10 +19,22 @@ Open **MQTT → Readings**. Use **None** to start with an empty selection, then 
 
 Open **MQTT → Entity setup** for the in-app walkthrough or follow the [Home Assistant guide](HomeAssistant.md). Publishing is opt-in each session. The standalone command-line sampler keeps its single-drive default and does not read dashboard preferences.
 
-## Build and verification
+## What persists
 
-Run `./build-app.sh` from this folder with the Swift compiler and macOS SDK installed. Run `./test-core.sh`, `./test-menu.sh` and `./test-mqtt.sh` after building. The MQTT integration test uses Python 3 and Mosquitto tools for an isolated broker. See [verification](Verification.md).
+Drive selections, intervals, broker settings and the saved list of published readings persist locally. The MQTT password is stored in macOS Keychain. Publishing must be enabled for each session. Closing the window keeps the app in the menu bar. Click the waveform icon to reopen it. Quit ends the process. The app installs no background service.
 
-## Intel compatibility
+## Command-line tools
 
-See the [hardware matrix and offline testing instructions](Compatibility.md). Refresh once before choosing MQTT sensors to narrow the list to detected SMC readings. The dashboard identifies TPCD and TCSA by their sensor codes because hardware labels can differ. The existing MQTT keys remain unchanged. Review legacy automations using gpu_temp or package_temp before relying on their physical location.
+The optional tools archive contains two standalone Intel executables. Run them from the extracted directory.
+
+```sh
+./MacTelemetry --once
+./MacTelemetry --seconds 60
+./CompatibilityReport > report.json
+```
+
+The sampler writes JSON records for CPU activity, SMC readings and a single default drive. It prefers a volume mounted at `/Volumes/External SSD` and otherwise uses the startup volume. A partial sample can return a nonzero exit status. The reporter records three CPU and SMC samples for [offline compatibility checks](Compatibility.md). Neither tool publishes to MQTT.
+
+## Interpreting sensors
+
+Refresh once before choosing MQTT sensors to narrow the list to detected SMC readings. TPCD and TCSA are hardware sensor codes. Existing MQTT keys `gpu_temp` and `package_temp` are preserved for compatibility. Confirm the sensor location on your model before relying on these in automations.

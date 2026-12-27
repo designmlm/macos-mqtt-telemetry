@@ -15,3 +15,16 @@
 - Discovery messages are retained. Live states are not retained. Unchecking a value stops future publication without deleting old discovery records. Existing entities may remain listed or become unavailable. Disable unwanted entities in Home Assistant. The sensor expiry is three sampling intervals with a 15-second minimum.
 
 See [Home Assistant’s MQTT discovery documentation](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery).
+
+## Topic reference
+
+The default state prefix is `mac/monitor/swift`. Set a unique prefix on each Mac. Prefer TLS with a trusted broker certificate. Without TLS, credentials and readings travel unencrypted. The app stores the password in Keychain.
+
+| Suffix under the state prefix | Payload |
+| --- | --- |
+| `powerlog` | JSON with selected `cpu_util` (%), `cpu_freq` (MHz) and `logical_N_mhz` values. The topic retains its historical name. |
+| `smc_data` | JSON with available temperatures (°C), fan speeds (RPM) and processor power (W) |
+| `external_ssd_free_gb` | Numeric GB for the legacy mount path `/Volumes/External SSD` |
+| `drives/disk_<id>/free_gb` | Numeric GB for each other selected volume |
+
+Copy exact topics from **MQTT → Readings**. Discovery uses retained configurations at `homeassistant/sensor/<device>/<key>/config`. Configuration names for storage include the volume name. Disable discovery if those names should stay local. The Python YAML example uses different topics and IDs.

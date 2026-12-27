@@ -1,10 +1,11 @@
 #!/bin/bash
 set -eu
+export MACOSX_DEPLOYMENT_TARGET=14.0
 cd "$(dirname "$0")"
 out="${1:-$PWD}"
 build="${2:-$PWD/.build/native}"
 mkdir -p "$build"
-app="$out/Mac Telemetry 0.5.1.app"
+app="$out/Mac Telemetry 0.5.2.app"
 mkdir -p "$app/Contents/MacOS"
 flags=(-O -swift-version 5 -package-name MacTelemetry -module-cache-path "${CACHE:-$build/modules}")
 ./build-core.sh "$build"
@@ -15,11 +16,11 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIconFile</key><string>Telemetry.icns</string>
-<key>CFBundleName</key><string>Mac Telemetry 0.5.1</string>
+<key>CFBundleName</key><string>Mac Telemetry 0.5.2</string>
 <key>CFBundleExecutable</key><string>TelemetryMenu</string>
 <key>CFBundleIdentifier</key><string>local.michel.MacTelemetry.Volumes</string>
-<key>CFBundleShortVersionString</key><string>0.5.1</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>0.5.2</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>

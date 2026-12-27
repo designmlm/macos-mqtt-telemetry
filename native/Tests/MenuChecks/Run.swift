@@ -28,12 +28,19 @@ struct MenuChecks {
         let expected = Set(m.drives.map(\.key))
         m.setPeriod(.ssd,1)
         m.toggle()
-        try await Task.sleep(for:.milliseconds(400))
-        precondition(Set(m.readings[.ssd]!.values.keys) == expected)
-        let first = m.readings[.ssd]!.time
-        try await Task.sleep(for:.milliseconds(2100))
+        // A busy CI host may take longer than a fixed sleep to mount and read.
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        var stamps = [Date]()
+        while stamps.count < 3 && ContinuousClock.now < deadline {
+            if let reading = m.readings[.ssd], reading.time != stamps.last {
+                precondition(Set(reading.values.keys) == expected)
+                stamps.append(reading.time)
+            }
+            try await Task.sleep(for:.milliseconds(50))
+        }
         m.toggle()
-        precondition(m.readings[.ssd]!.time.timeIntervalSince(first) > 1.7)
+        precondition(stamps.count == 3 && stamps[2].timeIntervalSince(stamps[0]) > 1.7)
+        precondition(!m.running)
         var broker = Broker()
         broker.selection = ["cpu_util"]
         try m.publisher.save(broker,password:"",enabled:false)

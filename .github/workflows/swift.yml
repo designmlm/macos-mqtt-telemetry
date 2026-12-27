@@ -1,0 +1,54 @@
+name: Swift
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  intel:
+    name: Intel app, tests and release archives
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check Intel environment
+        run: |
+          test "$(uname -m)" = x86_64
+          swift --version
+          xcodebuild -version
+      - name: Build Swift package
+        run: swift build
+      - name: Build app, CLI and offline reporter
+        run: |
+          ./build-app.sh
+          ./build-report.sh
+      - name: CPU counters and SMC fixtures
+        run: ./test-core.sh
+      - name: Monitoring, intervals and preferences
+        run: ./test-menu.sh
+      - name: Processor and sensor compatibility
+        run: ./test-compatibility.sh
+      - name: MQTT publishing and discovery with loopback Mosquitto
+        run: |
+          brew install mosquitto
+          export PATH="$(brew --prefix mosquitto)/sbin:$(brew --prefix mosquitto)/bin:$PATH"
+          ./test-mqtt.sh
+      - name: Verify binaries and package Intel archives
+        run: ./package-release.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-telemetry-intel
+          path: native/.build/release/
+          if-no-files-found: error
+          retention-days: 14

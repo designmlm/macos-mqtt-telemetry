@@ -1,4 +1,4 @@
-# Intel compatibility · 0.5.1
+# Intel compatibility · 0.5.2
 
 This release targets Macs with 8th-generation Intel Core processors running macOS 14 or newer. The test baseline is macOS 14.8.9 on MacBookAir8,1. The target excludes other processor generations sold in the same year, including Xeon models. No model whitelist restricts the app.
 
@@ -29,7 +29,7 @@ IOReport is a private macOS interface. Missing counter pairs suppress the aggreg
 
 ## Collect evidence without shipping a Mac
 
-On a target Intel Mac, run the supplied command from the project directory with a normal user account.
+On an Intel Mac, extract the tools ZIP and run this command from the extracted folder with a normal user account.
 
 ```sh
 ./CompatibilityReport > report.json
@@ -37,6 +37,6 @@ On a target Intel Mac, run the supplied command from the project directory with 
 
 The optional helper takes three samples, then exits. It records model identifier, OS version, CPU model, topology, reference frequency and detected CPU and SMC readings. It omits serial numbers, hostnames, volume names and credentials. It never connects to MQTT or uploads anything. Inspect the JSON before sharing. The local executables are ad hoc signed. To build the helper from source, run `./build-app.sh` and `./build-report.sh`.
 
-Save reviewed reports under distinct names in Tests/Compatibility/reports. Run `./test-compatibility.sh` to replay the reported values through the MQTT encoder offline. Inspect empty groups and missing sensors separately. Successful replay confirms serialization of the available readings only.
+For local replay, place reviewed reports under distinct names in `native/Tests/Compatibility/reports/` and enter the `native/` directory. Reports are ignored by Git. Run `./test-compatibility.sh` to replay the reported values through the MQTT encoder offline. Inspect empty groups and missing sensors separately. Successful replay confirms serialization of the available readings only.
 
 Prioritize a desktop mini without Hyper-Threading, a dual-fan 15-inch Pro and an iMac with discrete graphics. Compare idle and sustained-load samples against an independent instrument on each hardware family before claiming frequency accuracy. Record the OS build and repeat after major OS updates.
