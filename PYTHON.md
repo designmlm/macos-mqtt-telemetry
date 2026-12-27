@@ -30,7 +30,7 @@ SMC and PowerLog publish just the supported, finite readings they can parse. A m
 ## Requirements
 
 - macOS on Intel hardware; Python 3.10 or later.
-- An independently installed SMC command-line utility compatible with `smc -l` and, optionally, `smc -k KEY -r`. Verify its provenance, availability, output format and permission requirements first. This repository does not distribute an SMC binary.
+- If SMC is enabled, an independently installed SMC command-line utility compatible with `smc -l` and, optionally, `smc -k KEY -r`. Verify its provenance, availability, output format and permission requirements first. This repository does not distribute an SMC binary.
 - Intel Power Gadget with the `PowerLog` CLI, if CPU utilisation/frequency is desired. Use an existing trusted installation; no third-party binaries are bundled. Disable this collector if PowerLog is unavailable.
 - An MQTT broker and an account permitted to publish to the selected node's topics, for example Home Assistant with a separate MQTT broker. A local preview does not require MQTT credentials or the Paho package.
 
@@ -63,7 +63,7 @@ Never commit the password file, live configuration, logs or private CA material.
 
 ### Diagnostics
 
-Run `.venv/bin/python telemetry.py --config config.json --doctor` first. It checks enabled collectors and lists missing fields. A partial set may be normal on another Mac model. Missing collectors, broker failures and unsupported hosts return 1. Invalid configuration returns 2. A configured broker is contacted with a temporary identity, without publishing or setting a Last Will. It checks connectivity and authentication only. Set `mqtt` to null to stay entirely local. The doctor cannot verify publish permissions or physical sensor identity.
+Run `.venv/bin/python telemetry.py --config config.json --doctor` first. It checks enabled collectors and lists missing fields. A partial set may be normal on another Mac model. Collector exceptions, broker connection failures and non-macOS hosts return 1. Review the printed status even when the command succeeds. Invalid configuration returns 2. A configured broker is contacted with a temporary identity, without publishing or setting a Last Will. It checks connectivity and authentication only. Set `mqtt` to null to stay entirely local. The doctor cannot verify publish permissions or physical sensor identity.
 
 ### Check the Mac before publishing
 
@@ -125,7 +125,7 @@ Choose one setup per node to avoid duplicate entities. Existing manual IDs are d
 
 ## Run automatically with launchd (optional)
 
-After manual testing on a separate node ID, copy the example plist to the user's LaunchAgents folder and edit every `REPLACE_PROJECT_PATH` to the absolute project directory. Make sure that directory is private and writable. Use the actual installed virtual environment path; launchd does not expand shell variables or tildes.
+After manual testing on a separate node ID, copy the example plist to the user's LaunchAgents folder and edit every `REPLACE_PROJECT_PATH` to the absolute project directory. Make sure that directory is private and writable. Use the actual installed virtual environment path. The launch agent does not expand shell variables or tildes.
 
 ```sh
 mkdir -p ~/Library/LaunchAgents
@@ -149,7 +149,7 @@ rm ~/Library/LaunchAgents/io.github.macos-mqtt-telemetry.plist
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `node_id` | `mac-server` | Unique lowercase ID, 1–63 characters; letters, digits, hyphens and underscores |
+| `node_id` | `mac-server` | 1–63 characters. Start with a lowercase ASCII letter or digit. Later characters can also include hyphens and underscores. |
 | `smc_path` | `/usr/local/bin/smc` | Absolute SMC CLI path |
 | `powerlog_path` | `/Applications/Intel_Power_Gadget/PowerLog` | Absolute PowerLog CLI path |
 | `ssd_mount` | null | Absolute external volume mount, null disables SSD |
@@ -168,7 +168,7 @@ rm ~/Library/LaunchAgents/io.github.macos-mqtt-telemetry.plist
 python3 -m unittest discover -s tests -v
 ```
 
-Default tests use synthetic fixtures and mocks. To include real local MQTT tests, install Mosquitto 2.x and Paho, then run `RUN_MQTT_TESTS=1 python3 -m unittest discover -s tests -v`. The suite starts a temporary loopback broker on a dynamic port. GitHub Actions runs the maintenance suite on Linux and macOS. A macOS runner does not substitute for validation on supported physical Intel hardware.
+Default tests use synthetic fixtures and mocks. To include real local MQTT tests, install Mosquitto 2.x and Paho, then run `RUN_MQTT_TESTS=1 python3 -m unittest discover -s tests -v`. The suite starts a temporary loopback broker on a dynamic port. GitHub Actions runs the maintenance suite on Linux and Intel macOS. A macOS runner does not substitute for validation on supported physical Intel hardware.
 
 This edition uses its own MQTT namespace, Home Assistant IDs, credentials and launchd label. Existing dashboards and automations are not modified.
 

@@ -17,7 +17,7 @@ The [17 test profiles](Tests/Compatibility/profiles.csv) use the following CPU o
 | 21.5-inch 4K iMac 2019 | i3-8100, i5-8500, i7-8700 | 4 / 4, 6 / 6, 6 / 12 |
 | 27-inch 5K iMac 2019, 8th-gen options | i5-8500, i5-8600 | 6 / 6 |
 
-Sources include [Apple’s 2018 Pro announcement](https://www.apple.com/newsroom/2018/07/apple-updates-macbook-pro-with-faster-performance-and-new-features-for-pros/), [Apple’s mini announcement](https://www.apple.com/newsroom/2018/10/new-mac-mini-packs-a-huge-punch/), [Apple’s platform list](https://www.niap-ccevs.org/MMO/Product/st_vid11347-agd.pdf#page=8), [EveryMac’s Air](https://everymac.com/systems/apple/macbook-air/specs/macbook-air-core-i5-1.6-13-retina-display-late-2018-specs.html), [13-inch Pro](https://everymac.com/systems/apple/macbook_pro/all-intel-macbook-pro-13-inch.html), [mini](https://everymac.com/ultimate-mac-lookup/?identify=Macmini8%2C1) and [iMac configurations](https://www.macobserver.com/columns-opinions/intel-cpus-in-apples-2019-imacs-chart/).
+For Apple’s configurations, see the [2018 Air](https://support.apple.com/en-us/111933), [MacBook Pro model guide](https://support.apple.com/en-us/108052), [2018 mini](https://support.apple.com/en-us/111912), [21.5-inch iMac](https://support.apple.com/en-us/111963) and [27-inch iMac](https://support.apple.com/en-us/111998). The table shows only the 8th-generation configurations represented in the test data. Apple’s [platform list](https://www.niap-ccevs.org/MMO/Product/st_vid11347-agd.pdf#page=8) includes processor identifiers for several models.
 
 ## What the tests establish
 

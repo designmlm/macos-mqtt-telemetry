@@ -33,7 +33,7 @@ Stay in `native/` after building. The integration harness needs Python 3 and the
 | Compatibility | 17 synthetic CPU profiles, five thread layouts and 34 sensor configurations. Local reports can also be replayed. |
 | MQTT | The Swift client authenticates with a disposable loopback broker. A subscriber checks selected and complete payloads, unique discovery IDs, retained configurations and rejected credentials. |
 
-The [Swift workflow](../.github/workflows/swift.yml) runs on pull requests, pushes to main, version tags and manual dispatch. The Intel runner builds the package and executables, runs all four suites and packages the results. The [Python workflow](../.github/workflows/tests.yml) covers the maintenance edition separately on Linux and macOS.
+The [Swift workflow](../.github/workflows/swift.yml) runs on pull requests, pushes to main, version tags and manual dispatch. The Intel macOS runner builds the package and executables, runs all four suites and packages the results. The [Python workflow](../.github/workflows/tests.yml) covers the maintenance edition separately on Linux and Intel macOS.
 
 ## Release verification
 

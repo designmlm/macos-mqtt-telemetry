@@ -6,6 +6,7 @@
 - Build the Swift package, Intel menu bar app, sampler and offline reporter in GitHub Actions. Run all four Swift test suites, including MQTT against a temporary broker.
 - Validate the Intel architecture, macOS 14 deployment target, bundle version and signatures before packaging the app and command-line tools separately with SHA-256 checksums.
 - Make the monitoring test wait for actual samples on busy runners. Keep the one-second polling assertion.
+- Warn about topic prefixes that could overlap a Python collector under `macos-telemetry/`.
 - Separate installation, Home Assistant, hardware compatibility, build and Python maintenance instructions.
 
 No changes to MQTT payloads, sampling defaults or existing Python installations.

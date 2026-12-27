@@ -90,8 +90,8 @@ struct BrokerScreen: View {
             field("Topic prefix") { TextField("mac/monitor/swift",text:$draft.prefix).textFieldStyle(.roundedBorder) }
             Text("Choose values and view their topics in Readings.")
                 .foregroundStyle(.secondary).font(.caption)
-            if draft.prefix == "mac/monitor" {
-                Text("This prefix overlaps the Python publisher. Use a separate prefix while it runs.").foregroundStyle(.orange).font(.caption)
+            if draft.prefix == "mac/monitor" || draft.prefix.hasPrefix("macos-telemetry/") {
+                Text("This prefix may overlap a Python publisher. Use a separate prefix for each Mac and app.").foregroundStyle(.orange).font(.caption)
             }
             Toggle("Home Assistant discovery",isOn:$draft.discovery)
             if draft.discovery {
@@ -173,7 +173,7 @@ struct BrokerScreen: View {
         VStack(alignment:.leading,spacing:17) {
             Text("Create Home Assistant entities").font(.title3.bold())
             step("1","Connect Home Assistant","Under Settings → Devices & services, add or open MQTT. Connect it to your broker. Enable discovery with the default homeassistant prefix.")
-            step("2","Connect this Mac","On Connection, enter the same broker and credentials. Use the broker’s LAN address when it runs on another machine. Test connection checks login only.")
+            step("2","Connect this Mac","On Connection, use the same broker with an account allowed to publish. Use the broker’s LAN address when it runs on another machine. Test connection checks login only.")
             step("3","Choose the readings","Select the volumes on the dashboard and the values in Readings. Keep their collection intervals enabled.")
             step("4","Publish once","On Connection, enable Home Assistant discovery and Publish readings this session. Click Save & enable, then Refresh on the dashboard.")
             step("5","Find your entities","In Settings → Devices & services → MQTT, open Mac Telemetry (Swift). Add its entities to a dashboard. Start monitoring for ongoing updates.")
