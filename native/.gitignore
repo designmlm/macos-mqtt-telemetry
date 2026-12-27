@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+*.app/
+*.zip
+/MacTelemetry
+/CompatibilityReport
+/Tests/Compatibility/reports/*.json
+.env
+.env.*

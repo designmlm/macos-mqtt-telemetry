@@ -1,0 +1,7 @@
+  F0Ac  [flt ]  8009 (bytes 30 47 fa 45)
+  PCPT  [sp87]  5.141 (bytes 02 92)
+  TC0P  [sp78]  72.250 (bytes 48 40)
+  TC1C  [sp78]  77.000 (bytes 4d 00)
+  TC2C  [sp78]  77.000 (bytes 4d 00)
+  TCSA  [sp78]  77.000 (bytes 4d 00)
+  TPCD  [sp78]  72.000 (bytes 48 00)

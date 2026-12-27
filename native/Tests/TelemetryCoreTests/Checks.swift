@@ -1,0 +1,64 @@
+import Foundation
+import TelemetryCore
+
+@main
+struct Checks {
+    static func main() throws {
+        func check(_ actual: Double?, _ expected: Double) {
+            guard actual == expected else { fatalError("Expected \(expected), got \(String(describing: actual))") }
+        }
+        check(try SMC.decode("sp78", [0x42, 0xd0]), 66.8125)
+        check(try SMC.decode("sp78", [0xff, 0x80]), -0.5)
+        check(try SMC.decode("sp87", [3, 0x10]), 6.125)
+        check(try SMC.decode("fpe2", [0x1f, 0x40]), 2000)
+        check(try SMC.decode("flt ", [0, 0, 0xfa, 0x44]), 2000)
+        precondition((try? SMC.decode("sp78", [0])) == nil)
+        precondition((try? SMC.decode("flt ", [0, 0, 0x80, 0x7f])) == nil)
+        precondition((try? SMC.decode("bad!", [1,2])) == nil)
+        let old = Ticks(busy: 4, idle: 5)
+        check(Ticks(busy: 5, idle: 8).utilization(since: old), 25)
+        precondition(old.utilization(since: old) == nil)
+        precondition(old.utilization(since: Ticks(busy: 6, idle: 9)) == nil)
+        precondition((try? Collector.availableGB("/Volumes")) == nil)
+        precondition(Collector.allCases.map(\.interval) == [60, 30, 600])
+        print("13 checks passed")
+        typealias S = CPUFrequency.Snapshot
+        let first = S([100,100],[100,100])
+        let last = S([300,400],[200,400])
+        let result = CPUFrequency.values(first,last,scale:1600)
+        check(result["cpu_freq"],2000)
+        check(result["logical_0_mhz"],3200)
+        check(result["logical_1_mhz"],1600)
+        precondition(result.count == 3)
+        let idle = CPUFrequency.values(first,S([100,200],[100,200]),scale:1600)
+        precondition(idle == ["cpu_freq":1600,"logical_1_mhz":1600])
+        precondition(CPUFrequency.values(first,first,scale:1600).isEmpty)
+        precondition(CPUFrequency.values(last,first,scale:1600).isEmpty)
+        precondition(CPUFrequency.values(first,S([101,102],[100,101]),scale:1600) == ["logical_1_mhz":3200])
+        precondition(CPUFrequency.values(first,S([1],[1]),scale:1600).isEmpty)
+        precondition(CPUFrequency.values(first,last,scale:0).isEmpty)
+        precondition(CPUFrequency.values(first,last,scale:.nan).isEmpty)
+        print("11 native frequency checks passed")
+        try verifyFixture()
+    }
+}
+
+// Compare the captured seven-key fixture with the display precision of smc -l.
+func verifyFixture() throws {
+    let path = "Benchmark/smc-fixture.txt"
+    let lines = try String(contentsOfFile: path, encoding: .utf8).split(separator: "\n")
+    var seen = Set<String>()
+    for line in lines {
+        let sections = line.components(separatedBy: "  [")
+        let key = sections[0].trimmingCharacters(in: .whitespaces)
+        let fields = sections[1].components(separatedBy: "]")
+        let parts = fields[1].split(separator: " ")
+        let raw = parts.dropFirst(2).map { UInt8($0.prefix(2), radix: 16)! }
+        let value = try SMC.decode(fields[0], raw)
+        let tolerance = key == "F0Ac" ? 0.5 : 0.000501
+        precondition(abs(value - Double(parts[0])!) <= tolerance)
+        seen.insert(key)
+    }
+    precondition(seen == Set(["TC0P", "TC1C", "TC2C", "TCSA", "TPCD", "F0Ac", "PCPT"]))
+    print("All seven SMC fixture readings matched")
+}

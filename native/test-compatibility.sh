@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+build="${1:-$PWD/.build/native}"
+export PATH="/usr/local/sbin:/usr/local/bin:$PATH"
+swiftc -swift-version 5 -package-name MacTelemetry -module-cache-path "${CACHE:-$build/modules}" -I "$build" -L "$build" -lTelemetryCore -lIOReport -I Sources/AppleCounters/include Sources/TelemetryMenu/MQTT.swift Tests/Compatibility/Run.swift -o "$build/Matrix"
+"$build/Matrix"

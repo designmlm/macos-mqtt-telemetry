@@ -2,6 +2,31 @@
 
 A small, read-only telemetry collector for repurposed Intel Macs running as home servers. Send hardware metrics to an MQTT broker and display them in Home Assistant, without running a full monitoring stack.
 
+## Choose an edition
+
+| Edition | Best for | Getting started |
+| --- | --- | --- |
+| **Swift 0.5.1 prerelease** | Interactive monitoring on Intel Macs with macOS 14 or newer | [Native app](native/README.md) · [Home Assistant](native/HomeAssistant.md) · [Compatibility](native/Compatibility.md) |
+| **Python 0.2.0 prerelease** | An unattended service managed by launchd | [Python setup](#python-collector) · [Validation](VALIDATION.md) |
+
+The native app reads CPU activity, available SMC sensors and free space on selected drives. It starts with publishing off. No Intel Power Gadget or Python runtime is required. Only the MacBookAir8,1 has been checked on physical hardware. The other targeted CPU models have simulated coverage.
+
+### Try the native app
+
+Download the app archive from the [v0.5.1 prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.1) or build it locally with the Swift compiler and macOS SDK.
+
+```sh
+cd native
+./build-app.sh
+open "Mac Telemetry 0.5.1.app"
+```
+
+Press **⌘R** to check local readings. Choose your volumes before configuring **MQTT → Readings**. Keep the Swift state prefix separate from any running Python collector. The native app does not import Python settings, install a service or replace the existing collector. The bundled app is ad hoc signed for testing and has not been notarized. macOS may block downloaded builds.
+
+## Python collector
+
+The following instructions apply to the Python edition only.
+
 Originally developed to consolidate separate temperature, CPU and external-storage monitoring scripts on an older MacBook Air. This standalone edition uses a single Python process, a reusable MQTT connection and independent polling intervals.
 
 > **Compatibility:** v0.2.0 prerelease for Intel Macs. SMC keys and their interpretation vary by model; Intel Power Gadget (PowerLog) is a legacy dependency and may not be available or work on newer macOS releases. Apple Silicon is not validated. Disable unavailable collectors. Loopback Mosquitto tests pass. Physical Mac and live Home Assistant validation remain pending.
