@@ -4,7 +4,11 @@ A small, read-only telemetry collector for repurposed Intel Macs running as home
 
 Originally developed to consolidate separate temperature, CPU and external-storage monitoring scripts on an older MacBook Air. This standalone edition uses a single Python process, a reusable MQTT connection and independent polling intervals.
 
-> **Compatibility:** Initial release candidate for Intel Macs. SMC keys and their interpretation vary by model; Intel Power Gadget (PowerLog) is a legacy dependency and may not be available or work on newer macOS releases. Apple Silicon is not validated. Disable unavailable collectors. Hardware and real-broker validation of this standalone edition are pending.
+> **Compatibility:** v0.2.0 prerelease for Intel Macs. SMC keys and their interpretation vary by model; Intel Power Gadget (PowerLog) is a legacy dependency and may not be available or work on newer macOS releases. Apple Silicon is not validated. Disable unavailable collectors. Loopback Mosquitto tests pass. Physical Mac and live Home Assistant validation remain pending.
+
+## Upgrading to v0.2.0
+
+Keep your existing JSON and manual sensors. The three state topics, payloads and 30/60/600-second defaults are unchanged. Continuous mode adds availability and health under your node. Check broker permissions before upgrading. Discovery is optional and disabled by default. For a side-by-side trial use a fresh node ID, folder and launchd label. Do not start a second daemon with the production node ID.
 
 ## How it works
 
@@ -59,6 +63,10 @@ chmod 600 mqtt.secret
 
 Never commit the password file, live configuration, logs or private CA material. Password and CA paths may be relative to the configuration file. Username and password file can both be null for an intentionally unauthenticated broker.
 
+### Diagnostics
+
+Run `.venv/bin/python telemetry.py --config config.json --doctor` first. It checks enabled collectors and lists missing fields. A partial set may be normal on another Mac model. Missing collectors, broker failures and unsupported hosts return 1. Invalid configuration returns 2. A configured broker is contacted with a temporary identity, without publishing or setting a Last Will. It checks connectivity and authentication only. Set `mqtt` to null to stay entirely local. The doctor cannot verify publish permissions or physical sensor identity.
+
 ### Check the Mac before publishing
 
 ```sh
@@ -93,9 +101,23 @@ For example, with `node_id: "mac-server"`:
 
 Examples are synthetic. Publish uses QoS 1, non-retained state, and a single connection. Multiple installations must use different node IDs (which also form part of the MQTT client ID). Restrict broker write permissions to `macos-telemetry/<node_id>/#`.
 
+## Availability and health
+
+The continuous publisher announces retained `online` on `macos-telemetry/<node_id>/availability` after connecting. Clean shutdown publishes retained `offline`. The broker also publishes that value via Last Will when it detects an unexpected disconnect. This describes the publisher connection. Individual sensors still need expiry, especially after broker restarts.
+
+Each scheduled attempt sends non-retained JSON to `macos-telemetry/<node_id>/health/<group>` with `status` (ok, partial or error), `missing` (absent metric keys) and `sampled_at` (Unix seconds). This reports sampling, not delivery. Unsupported fields count as missing. One-shot publishing uses a separate temporary identity and sends measurements only. Both temporary modes require a broker policy that allows temporary client IDs.
+
 ## Home Assistant
 
-[examples/home-assistant.yaml](examples/home-assistant.yaml) defines all 13 example MQTT sensors with appropriate units and expiry, using the grouped topics above. This release intentionally uses explicit YAML rather than automatic discovery, so entity names and configuration remain under the user's control.
+### Optional automatic discovery
+
+Set `"discovery": true` at the top level and run continuous publishing. Enable MQTT discovery in Home Assistant with the default prefix. Grant the publisher additional write permission only for `homeassistant/sensor/macos_telemetry_<node_id>/+/config`. Only observed metrics are announced, as up to 13 sensors grouped under a single device. Each configuration is retained, with a stable unique ID, availability topic and expiry of three polling intervals. Configurations are sent again as each group samples after reconnect. Measurements remain non-retained, so new entities may wait one interval for values.
+
+Choose one setup per node to avoid duplicate entities. Existing manual IDs are distinct from discovery IDs. Test discovery on a separate node before changing dashboards. To remove retained discovery entries, stop that publisher and publish an empty retained payload to each exact configuration topic it created. For example, the fan key ends in `/fan_speed/config`. Disabling discovery does not erase existing broker records. Never clear another node's records.
+
+### Manual configuration
+
+[examples/home-assistant.yaml](examples/home-assistant.yaml) defines all 13 example MQTT sensors with appropriate units and expiry, using the grouped topics above. The manual configuration works without discovery. Add `availability_topic: "macos-telemetry/mac-server/availability"` to each sensor if you want connection status as well as expiry.
 
 1. Configure Home Assistant's MQTT integration with the same broker.
 2. Merge the example sensors into the existing `mqtt:` configuration; do not duplicate that top-level key. Remove unneeded/unsupported sensors.
@@ -116,7 +138,7 @@ launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/io.github.macos-mqtt-t
 launchctl print "gui/$(id -u)/io.github.macos-mqtt-telemetry"
 ```
 
-This is a user LaunchAgent, not a root daemon: it starts in a logged-in GUI session. It does not configure login or wake behaviour. Avoid running two publishers using the same node ID. Errors go to `telemetry.log`; monitor/rotate this file if using long-running unattended service. No normal publishing successes are logged.
+This is a user LaunchAgent, not a root daemon: it starts in a logged-in GUI session. It does not configure login or wake behaviour. Avoid running two publishers using the same node ID. The updated plist uses `--log-file` for rotating application logs (1 MiB per file plus three backups). Run manually first because the plist discards standard error. Older plists must be updated to enable rotation. No normal publishing successes are logged.
 
 To stop/uninstall this agent only:
 
@@ -136,6 +158,7 @@ rm ~/Library/LaunchAgents/io.github.macos-mqtt-telemetry.plist
 | `smc_enabled`, `powerlog_enabled` | true | Enable available collectors |
 | `smc_bulk` | true | Single bulk SMC read; false reads known keys individually |
 | `smc_interval`, `powerlog_interval`, `ssd_interval` | 30, 60, 600 | Integer seconds, minimum 5 |
+| `discovery` | false | Enable retained Home Assistant discovery for observed metrics in daemon mode |
 | `mqtt` | null | Broker settings; required for publishing |
 | `mqtt.host`, `mqtt.port` | required, 8883 | Broker endpoint |
 | `mqtt.username`, `mqtt.password_file` | null | Both null or both specified; private password file |
@@ -147,7 +170,7 @@ rm ~/Library/LaunchAgents/io.github.macos-mqtt-telemetry.plist
 python3 -m unittest discover -s tests -v
 ```
 
-The tests use synthetic fixtures and mocked hardware/MQTT calls; no broker or real Mac is required. GitHub Actions provides a proposed Linux/macOS test matrix. A macOS runner does not substitute for validation on supported physical Intel hardware.
+Default tests use synthetic fixtures and mocks. To include real local MQTT tests, install Mosquitto 2.x and Paho, then run `RUN_MQTT_TESTS=1 python3 -m unittest discover -s tests -v`. The suite starts a temporary loopback broker on a dynamic port. GitHub Actions provides a proposed Linux/macOS test matrix. A macOS runner does not substitute for validation on supported physical Intel hardware.
 
 This standalone edition is deliberately **not a drop-in migration** for a legacy publisher: it uses a new MQTT namespace and Home Assistant IDs, independent credentials and a separate launchd label. Existing dashboards and automations are not modified.
 

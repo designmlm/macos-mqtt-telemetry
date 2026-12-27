@@ -3,6 +3,8 @@ import argparse
 import csv
 import json
 import logging
+from logging.handlers import RotatingFileHandler
+import uuid
 import math
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ import tempfile
 import threading
 import time
 
+VERSION = "0.2.0"
 KEYS = dict(zip(
     ('TC0P', 'TC1C', 'TC2C', 'TCSA', 'TPCD', 'F0Ac', 'PCPT'),
     ('cpu_package_temp', 'core1_temp', 'core2_temp', 'package_temp',
@@ -33,7 +36,7 @@ DEFAULTS = {
     'powerlog_path': '/Applications/Intel_Power_Gadget/PowerLog',
     'ssd_mount': None, 'smc_interval': 30, 'powerlog_interval': 60,
     'ssd_interval': 600, 'smc_enabled': True, 'powerlog_enabled': True,
-    'smc_bulk': True, 'mqtt': None,
+    'smc_bulk': True, 'mqtt': None, 'discovery': False,
 }
 MQTT_DEFAULTS = {'host': None, 'port': 8883, 'username': None,
                  'password_file': None, 'tls': True, 'ca_file': None}
@@ -50,7 +53,7 @@ def load_config(path):
     for key in ('smc_interval', 'powerlog_interval', 'ssd_interval'):
         if type(cfg[key]) is not int or cfg[key] < 5:
             raise ValueError(f'{key} must be an integer >= 5')
-    for key in ('smc_enabled', 'powerlog_enabled', 'smc_bulk'):
+    for key in ('smc_enabled', 'powerlog_enabled', 'smc_bulk', 'discovery'):
         if type(cfg[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
     for key in ('smc_path', 'powerlog_path', 'ssd_mount'):
@@ -100,11 +103,16 @@ def parse_smc(output):
         key, reading = match.groups()
         if 'error' in reading.lower() or 'no data' in reading.lower():
             continue
-        number = re.match(rf'^({NUMBER})(?=\s|[A-Za-z°]|$)', reading)
-        if key == 'F0Ac' and number is None:
-            number = re.search(rf'({NUMBER})\s*RPM\b', reading)
-        if number and math.isfinite(float(number[1])):
-            values[KEYS[key]] = float(number[1])
+        # Accept the smc CLI's optional raw-byte trailer, never arbitrary suffixes.
+        unit = {'F0Ac': 'RPM', 'PCPT': 'W'}.get(key, '°?C')
+        prefix = r'(?:Fan speed:\s*)?' if key == 'F0Ac' else ''
+        number = re.fullmatch(prefix + rf'({NUMBER})\s*(?:{unit})?'
+                              r'(?:\s*\(bytes(?:\s+[0-9a-f]{2})+\s*\))?',
+                              reading.strip(), re.I)
+        if number:
+            value = float(number[1])
+            if math.isfinite(value) and (value >= 0 or key not in ('F0Ac', 'PCPT')):
+                values[KEYS[key]] = value
     return values
 
 
@@ -176,36 +184,118 @@ def read_password(path):
     return value
 
 
+METRICS = {
+    'cpu_package_temp': ('CPU package temperature', '°C', 'temperature'),
+    'core1_temp': ('CPU core 1 temperature', '°C', 'temperature'),
+    'core2_temp': ('CPU core 2 temperature', '°C', 'temperature'),
+    'package_temp': ('SMC package temperature', '°C', 'temperature'),
+    'gpu_temp': ('GPU temperature', '°C', 'temperature'),
+    'fan_speed': ('Fan speed', 'rpm', None),
+    'processor_power': ('Processor power', 'W', 'power'),
+    'cpu_util': ('CPU utilisation', '%', None),
+    'cpu_freq': ('CPU frequency', 'MHz', 'frequency'),
+    'cpu_min_freq': ('CPU min frequency', 'MHz', 'frequency'),
+    'cpu_max_freq': ('CPU max frequency', 'MHz', 'frequency'),
+    'cpu_req_freq': ('CPU requested frequency', 'MHz', 'frequency'),
+    'free_gb': ('External SSD free space', 'GB', 'data_size'),
+}
+GROUPS = {'smc': tuple(KEYS.values()), 'powerlog': tuple(COLUMNS), 'ssd': ('free_gb',)}
+
+
+def discovery_message(cfg, group, key):
+    node = cfg['node_id']
+    uid = f'macos_telemetry_{node}_{key}'
+    name, unit, kind = METRICS[key]
+    payload = {
+        'name': name, 'unique_id': uid,
+        'device': {'identifiers': ['macos_telemetry_' + node], 'name': node,
+                   'model': 'macOS MQTT Telemetry', 'sw_version': VERSION},
+        'state_topic': state_topic(cfg, group),
+        'value_template': '{{ value_json.' + key + ' | default(none) }}',
+        'unit_of_measurement': unit, 'state_class': 'measurement',
+        'availability_topic': state_topic(cfg, 'availability'),
+        'expire_after': cfg[group + '_interval'] * 3,
+    }
+    if kind:
+        payload['device_class'] = kind
+    else:
+        payload['icon'] = 'mdi:fan' if key == 'fan_speed' else 'mdi:cpu-64-bit'
+    return f'homeassistant/sensor/macos_telemetry_{node}/{key}/config', payload
+
+
+def health(group, sample):
+    missing = sorted(set(GROUPS[group]) - sample.keys())
+    return {'status': 'error' if not sample else 'partial' if missing else 'ok',
+            'missing': missing, 'sampled_at': int(time.time())}
+
+
 class Publisher:
     """One reusable MQTT connection; no credentials in process arguments."""
-    def __init__(self, cfg, mqtt_module=None):
+    def __init__(self, cfg, mqtt_module=None, *, daemon=True, probe=False):
         if mqtt_module is None:
             import paho.mqtt.client as mqtt_module
         self.cfg = cfg
         settings = cfg['mqtt']
+        self.daemon = daemon and not probe
+        self.generation = 0
+        self.announced = {}
+        self.availability = state_topic(cfg, 'availability')
+        client_id = 'macos-telemetry-' + cfg['node_id'] if self.daemon else 'probe-' + uuid.uuid4().hex[:16]
         self.client = mqtt_module.Client(mqtt_module.CallbackAPIVersion.VERSION2,
-                                         client_id='macos-telemetry-' + cfg['node_id'])
+                                         client_id=client_id)
         if settings['username']:
             self.client.username_pw_set(settings['username'], read_password(settings['password_file']))
         if settings['tls']:
             self.client.tls_set(ca_certs=settings['ca_file'])
+        if self.daemon:
+            self.client.will_set(self.availability, 'offline', qos=1, retain=True)
+            self.client.on_connect = self._connected
         self.client.reconnect_delay_set(min_delay=1, max_delay=60)
         self.client.connect_async(settings['host'], settings['port'], keepalive=60)
         self.client.loop_start()
 
-    def publish(self, collector, sample):
+    def _connected(self, client, userdata, flags, reason_code, properties):
+        if not reason_code.is_failure:
+            self.generation += 1
+            # The network thread must never wait for its own acknowledgement.
+            client.publish(self.availability, 'online', qos=1, retain=True)
+
+    def send(self, topic, payload, retain=False):
         if not self.client.is_connected():
-            raise RuntimeError('MQTT not connected; will retry next interval')
-        message = self.client.publish(state_topic(self.cfg, collector),
-                                      json.dumps(sample, allow_nan=False),
-                                      qos=1, retain=False)
+            raise RuntimeError('MQTT disconnected')
+        message = self.client.publish(topic, payload, qos=1, retain=retain)
         message.wait_for_publish(timeout=5)
         if not message.is_published():
             raise RuntimeError('MQTT acknowledgement timed out')
 
+    def publish(self, collector, sample):
+        if self.daemon and self.cfg['discovery']:
+            for key in sample:
+                generation = self.generation
+                if self.announced.get(key) != generation:
+                    topic, payload = discovery_message(self.cfg, collector, key)
+                    try:
+                        self.send(topic, json.dumps(payload), retain=True)
+                    except (RuntimeError, ValueError, OSError):
+                        LOG.warning('Discovery failed for %s', key)
+                        break
+                    self.announced[key] = generation
+        self.send(state_topic(self.cfg, collector), json.dumps(sample, allow_nan=False))
+
+    def report(self, group, sample):
+        if self.daemon:
+            self.send(state_topic(self.cfg, 'health/' + group),
+                      json.dumps(health(group, sample)))
+
     def close(self):
-        self.client.disconnect()
-        self.client.loop_stop()
+        try:
+            if self.daemon and self.client.is_connected():
+                self.send(self.availability, 'offline', retain=True)
+        except (RuntimeError, ValueError, OSError):
+            LOG.warning('Offline announcement failed')
+        finally:
+            self.client.disconnect()
+            self.client.loop_stop()
 
 
 def jobs_for(cfg):
@@ -230,6 +320,7 @@ def run(jobs, publisher=None, once=False, stop=None):
             now = time.monotonic()
             if now < due[name]:
                 continue
+            sample = {}
             try:
                 sample = collect()
                 if publisher:
@@ -240,6 +331,12 @@ def run(jobs, publisher=None, once=False, stop=None):
                 # Exceptions from subprocesses may embed paths or arguments. Avoid logging them.
                 LOG.warning('%s failed (%s)', name, type(exc).__name__)
                 errors += 1
+            if publisher:
+                try:
+                    publisher.report(name, sample)
+                except (RuntimeError, OSError, ValueError):
+                    LOG.warning('%s health publication failed', name)
+                    errors += 1
             now = time.monotonic()
             due[name] += interval * (1 + int((now - due[name]) // interval))
         if once:
@@ -249,23 +346,70 @@ def run(jobs, publisher=None, once=False, stop=None):
     return 0
 
 
+def doctor(cfg):
+    print('Host:', platform.system(), platform.machine())
+    failed = platform.system() != 'Darwin'
+    if failed:
+        print('FAIL: live hardware checks require macOS')
+    else:
+        for group, (_, collect) in jobs_for(cfg).items():
+            try:
+                sample = collect()
+                result = health(group, sample)
+                print(group, result['status'], f'{len(sample)}/{len(GROUPS[group])}',
+                      'missing:', ', '.join(result['missing']) or 'none')
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                print(group, 'FAIL', type(exc).__name__, 'check executable or mount')
+                failed = True
+    print('Discovery:', 'enabled' if cfg['discovery'] else 'disabled')
+    if cfg['mqtt'] is None:
+        print('MQTT: skipped (local only)')
+    else:
+        try:
+            probe = Publisher(cfg, probe=True)
+            try:
+                deadline = time.monotonic() + 10
+                while not probe.client.is_connected() and time.monotonic() < deadline:
+                    time.sleep(.1)
+                if not probe.client.is_connected():
+                    raise RuntimeError('Connection timeout')
+                print('MQTT: connected (publish permissions untested)')
+            finally:
+                probe.close()
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            print('MQTT: FAIL', type(exc).__name__, 'check Paho, credentials, TLS and broker')
+            failed = True
+    return int(failed)
+
+
+def rotating_log(path):
+    return RotatingFileHandler(path, maxBytes=1048576, backupCount=3)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True, type=Path)
     parser.add_argument('--publish', action='store_true', help='Enable MQTT; default is local preview')
     parser.add_argument('--once', action='store_true', help='Collect each enabled group once')
+    parser.add_argument('--doctor', action='store_true', help='Check hardware and configured broker without publishing')
+    parser.add_argument('--log-file', type=Path, help='Rotate warnings at 1 MiB, keep three backups')
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
-    if platform.system() != 'Darwin':
+    if args.doctor and (args.once or args.publish):
+        parser.error('--doctor runs separately')
+    handlers = [rotating_log(args.log_file)] if args.log_file else None
+    logging.basicConfig(handlers=handlers, level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    if not args.doctor and platform.system() != 'Darwin':
         parser.error('Live collection requires macOS; unit tests run on other platforms')
     try:
         cfg = load_config(args.config)
+        if args.doctor:
+            return doctor(cfg)
         if args.publish and cfg['mqtt'] is None:
             raise ValueError('MQTT settings required with --publish')
         stop = threading.Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.set())
-        publisher = Publisher(cfg) if args.publish else None
+        publisher = Publisher(cfg, daemon=not args.once) if args.publish else None
     except (OSError, ValueError, ImportError) as exc:
         # Configuration errors contain only field names, never secret contents.
         LOG.error('Initialisation failed (%s); check configuration and dependencies', type(exc).__name__)
