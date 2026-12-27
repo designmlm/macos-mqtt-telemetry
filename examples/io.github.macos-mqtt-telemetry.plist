@@ -10,11 +10,13 @@
     <string>--config</string>
     <string>REPLACE_PROJECT_PATH/config.json</string>
     <string>--publish</string>
+    <string>--log-file</string>
+    <string>REPLACE_PROJECT_PATH/telemetry.log</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>30</integer>
   <key>StandardOutPath</key><string>/dev/null</string>
-  <key>StandardErrorPath</key><string>REPLACE_PROJECT_PATH/telemetry.log</string>
+  <key>StandardErrorPath</key><string>/dev/null</string>
 </dict>
 </plist>

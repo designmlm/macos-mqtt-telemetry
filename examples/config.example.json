@@ -9,6 +9,7 @@
   "smc_interval": 30,
   "powerlog_interval": 60,
   "ssd_interval": 600,
+  "discovery": false,
   "mqtt": {
     "host": "mqtt.example.org",
     "port": 8883,
