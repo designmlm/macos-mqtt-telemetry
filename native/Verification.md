@@ -9,7 +9,7 @@ cd native
 swift build
 ./build-app.sh
 ./build-report.sh
-open "Mac Telemetry 0.5.4.app"
+open "Mac Telemetry 0.5.5.app"
 ```
 
 Swift Package Manager checks the package targets. The shell scripts produce the app bundle, `MacTelemetry` sampler and `CompatibilityReport` helper. The app reads available SMC sensors and uses the private IOReport interface for frequency. No third-party monitoring driver is bundled. MQTT publishing defaults to off unless enabled for launch in General.
@@ -29,7 +29,7 @@ Stay in `native/` after building. The integration harness needs Python 3 and the
 | Suite | Coverage |
 | --- | --- |
 | Core | Counter arithmetic, invalid values, SMC decoding and a captured seven-key fixture |
-| Menu | Monitor state, intervals, one-second sampling, disconnected volumes, persistence and publishing defaults in an isolated preferences domain |
+| Menu | Menu bar preferences, trend limits, wake refresh, MQTT startup errors, monitor state, intervals, one-second sampling, disconnected volumes, persistence and publishing defaults in an isolated preferences domain |
 | Compatibility | 17 synthetic CPU profiles, five thread layouts and 34 sensor configurations. Local reports can also be replayed. |
 | MQTT | The Swift client authenticates with a disposable loopback broker. A subscriber checks selected and complete payloads, unique discovery IDs, retained configurations and rejected credentials. |
 

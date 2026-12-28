@@ -14,12 +14,24 @@ struct Dashboard: View {
         guard let value = monitor.readings[source]?.values[key] else { return "—" }
         return value.formatted(.number.precision(.fractionLength(digits)).grouping(.never))
     }
-    private func tile(_ title: String, _ icon: String, _ value: String, _ unit: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label(title, systemImage: icon).foregroundStyle(color).font(.system(size: 12, weight: .medium))
+    private func tile(_ metric: MenuMetric, _ icon: String, _ unit: String, _ color: Color) -> some View {
+        let title = metric.title
+        let value = number(metric.source, metric.key, metric == .fan ? 0 : 1)
+        let points = monitor.trends.samples[metric.key] ?? []
+        return VStack(alignment: .leading, spacing: 9) {
+            Label(title, systemImage: icon).lineLimit(1).minimumScaleFactor(0.85).foregroundStyle(color).font(.system(size: 12, weight: .medium))
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value).font(.system(size: 30, weight: .medium, design: .rounded)).monospacedDigit()
                 Text(unit).font(.body).foregroundStyle(.secondary)
+            }
+            if monitor.trends.samples.values.contains(where: { $0.count > 1 }) {
+                if points.count > 1 {
+                    ChartLine(points: points, color: color, metric: metric)
+                        .frame(height: 22)
+                        .help("\(points.count) readings · Low \(metric.display(points.min())) · High \(metric.display(points.max()))")
+                } else {
+                    Color.clear.frame(height: 22)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,6 +87,7 @@ struct Dashboard: View {
                     Circle().fill(monitor.busy || monitor.running ? mint : Color.secondary).frame(width: 6, height: 6)
                     Text(monitor.status)
                     Text("·  " + publisher.status).foregroundStyle(publisher.issue == nil ? Color.secondary : peach)
+                        .help(publisher.lastSent.map { "Last MQTT acknowledgement " + $0.formatted() } ?? publisher.status)
                 }.font(.caption)
             }
             Spacer()
@@ -140,10 +153,6 @@ struct Dashboard: View {
         section(.powerlog, mint) {
             Text(Self.model).font(.system(size:14,weight:.medium)).foregroundStyle(mint)
                 .frame(maxWidth:.infinity,alignment:.leading)
-            if monitor.history.count > 1 {
-                ChartLine(points: monitor.history).frame(height: 32)
-                    .help("CPU usage · last \(monitor.history.count) readings · 0–100%")
-            }
             HStack(spacing: 8) {
                 readingBlock("Active frequency · 1 s avg", number(.powerlog, "cpu_freq"), "MHz", mint)
                     .help("Average over one second, weighted by each logical CPU’s active time.")
@@ -193,8 +202,8 @@ struct Dashboard: View {
         VStack(spacing: 11) {
             header.padding(.bottom, 6)
             HStack(spacing: 10) {
-                tile("CPU usage", "waveform.path.ecg", number(.powerlog, "cpu_util", 1), "%", mint)
-                tile("CPU sensor", "thermometer.medium", number(.smc, "cpu_package_temp", 1), "°C", peach)
+                tile(.usage, "waveform.path.ecg", "%", mint)
+                tile(.temperature, "thermometer.medium", "°C", peach)
                 if monitor.seenSMC.contains("fan2_speed") {
                     VStack(spacing: 9) {
                         metric("Fan 1", .smc, "fan_speed", "RPM")
@@ -203,11 +212,16 @@ struct Dashboard: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(12).background(blue.opacity(0.085), in: RoundedRectangle(cornerRadius: 13))
                 } else {
-                    tile("Fan speed", "fanblades", number(.smc, "fan_speed"), "RPM", blue)
+                    tile(.fan, "fanblades", "RPM", blue)
                 }
             }
             if let issue = publisher.issue {
-                Text(issue).foregroundStyle(peach).font(.caption)
+                HStack {
+                    Label(issue, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(peach).font(.caption).textSelection(.enabled)
+                    Spacer()
+                    Button("Retry now", action: publisher.retryNow).controlSize(.small)
+                }
             }
             cpu
             thermal
@@ -247,19 +261,25 @@ struct Dashboard: View {
 
 private struct ChartLine: View {
     let points: [Double]
+    let color: Color
+    let metric: MenuMetric
     var body: some View {
         Canvas { context, size in
+            let peak = points.max() ?? 0
+            let span = max(peak - (points.min() ?? 0), metric == .fan ? 500 : 10)
+            let low = metric == .usage ? 0 : max(0, peak - span * 1.15)
+            let high = metric == .usage ? 100 : peak + span * 0.15
             var path = Path()
             for (index, value) in points.enumerated() {
                 let x = size.width * Double(index) / Double(max(1, points.count - 1))
-                let point = CGPoint(x: x, y: size.height * (1 - value / 100))
+                let point = CGPoint(x: x, y: 1 + (size.height - 2) * (1 - (value - low) / (high - low)))
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
-            context.stroke(path, with: .color(mint), lineWidth: 1.5)
+            context.stroke(path, with: .color(color), lineWidth: 1.5)
             path.addLine(to: CGPoint(x: size.width, y: size.height))
             path.addLine(to: CGPoint(x: 0, y: size.height))
             path.closeSubpath()
-            context.fill(path, with: .color(mint.opacity(0.1)))
+            context.fill(path, with: .color(color.opacity(0.14)))
         }
     }
 }

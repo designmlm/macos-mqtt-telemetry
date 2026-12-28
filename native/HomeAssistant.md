@@ -16,6 +16,10 @@
 
 See [Home Assistant’s MQTT discovery documentation](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery).
 
+## Connection status
+
+A warning triangle replaces the waveform when MQTT reports an error. Open the dashboard for the message. **Retry now** retries a failed startup or sends pending updates without waiting for the automatic retry. Hover over the dashboard MQTT status for the last acknowledgement when available.
+
 ## Pause or stop publishing
 
 **Pause** stops scheduled sampling. Manual refreshes, drive selection changes, work in progress and queued retries can still send readings. To prevent publishing on future launches, disable automatic MQTT publishing in General. To disconnect now, turn off **Publish readings this session** and save. Discovery records already on the broker remain in place.

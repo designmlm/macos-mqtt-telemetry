@@ -4,7 +4,7 @@ Monitor CPU activity, temperatures, fan speed and drive space from your Mac’s 
 
 **Intel preview · macOS 14 or later.** Designed for 8th-generation Intel Core Macs. Sampled on a 2018 MacBook Air. Check the [model list](native/Compatibility.md) before downloading. Apple silicon is outside the current target.
 
-[Download v0.5.4 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.4/Mac-Telemetry-v0.5.4-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.4) · [Build from source](native/Verification.md)
+[Download v0.5.5 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.5/Mac-Telemetry-v0.5.5-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.5) · [Build from source](native/Verification.md)
 
 This preview is ad hoc signed and has not been notarized. macOS may block it.
 
@@ -29,9 +29,13 @@ Close the window to keep monitoring in the menu bar. Click the waveform icon to 
 
 ## Settings
 
+In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to open the dashboard.
+
+Hover over a dashboard chart for the low and high of up to 30 recent readings. CPU usage uses a 0–100% scale. Temperature and fan charts adapt to the sampled range. Dual-fan Macs show both speeds instead. Starting monitoring or waking during monitoring starts a fresh series.
+
 Click the top-right gear or press **⌘,**. In **General**, set refresh intervals, select drives or enable **Open on startup** to launch the app at login. General changes apply immediately. If macOS requests approval, follow the link to Login Items.
 
-**Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. Enable all three switches for unattended operation after login. With only MQTT enabled, manual refreshes can still publish.
+**Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. For unattended publishing, enable Open on startup, automatic monitoring and automatic MQTT publishing. With only MQTT enabled, manual refreshes can still publish.
 
 CPU power appears in **CPU activity** when available. It updates with **Temps**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
 

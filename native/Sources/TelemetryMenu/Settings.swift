@@ -285,16 +285,25 @@ private struct GeneralSettings: View {
             }
             Divider()
             Text("When the app opens").font(.headline)
+            Toggle("Start in the menu bar with the window closed", isOn: $monitor.startHidden)
             Toggle("Start monitoring automatically", isOn: $monitor.monitorOnLaunch)
             Toggle("Enable MQTT publishing automatically", isOn: $publisher.publishOnLaunch)
                 .disabled(!publisher.hasSavedBroker)
             if !publisher.hasSavedBroker {
-                Text("Save a connection in MQTT connection to enable automatic publishing.")
+                Text("Save your broker settings before enabling automatic publishing.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Applies at login and manual launch. MQTT sends selected readings to " + publisher.config.host + " on automatic and manual refreshes.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Divider()
+            Picker("Menu bar", selection: $monitor.menuMetric) {
+                ForEach(MenuMetric.allCases, id: \.self) { metric in
+                    Text(metric.title).tag(metric)
+                }
+            }.frame(maxWidth: 310)
+            Text("Live values appear while monitoring. Click the menu bar icon to show the dashboard.")
+                .font(.caption).foregroundStyle(.secondary)
             Divider()
             Text("Refresh intervals").font(.headline)
             ForEach(Collector.allCases, id: \.self) { source in

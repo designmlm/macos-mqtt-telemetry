@@ -37,7 +37,7 @@ final class PublisherModel: ObservableObject {
         device = defaults.string(forKey:"mqtt.device") ?? "mac_swift_" + UUID().uuidString.prefix(8).lowercased()
     }
     var status: String {
-        if !enabled { return "Local only" }
+        if !enabled { return issue == nil ? "Local only" : "MQTT offline" }
         if issue != nil { return "MQTT retry" }
         if sending { return "Sending…" }
         return lastSent == nil ? "MQTT ready" : "MQTT sent"
@@ -87,7 +87,19 @@ final class PublisherModel: ObservableObject {
     func remove(_ source: Collector) {
         revisions[source,default:0] += 1
         pending[source] = nil
-        if pending.isEmpty { retry?.cancel(); retry = nil; issue = nil; failures = 0 }
+        if enabled && pending.isEmpty { retry?.cancel(); retry = nil; issue = nil; failures = 0 }
+    }
+    func retryNow() {
+        guard issue != nil else { return }
+        if !enabled {
+            issue = nil
+            applyLaunchSettings()
+            return
+        }
+        retry?.cancel()
+        retry = nil
+        issue = nil
+        drain()
     }
     func submit(_ batch: [(Collector,Reading)], periods: [Collector:Int]) {
         guard enabled else { return }
@@ -133,7 +145,7 @@ final class PublisherModel: ObservableObject {
                 if pending.isEmpty { session = nil; sending = false; return }
                 failures = min(failures+1, 5)
                 let seconds = min(60, 5 << (failures-1))
-                issue = error.localizedDescription + " Retrying in \(seconds)s."
+                issue = error.localizedDescription + " Retrying automatically."
                 session = nil
                 sending = false
                 retry = Task { [weak self] in

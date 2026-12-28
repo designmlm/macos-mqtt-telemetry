@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.5.5 — Live menu bar and recent trends
+
+- Choose CPU usage, CPU temperature, fan speed or CPU power in **Settings → General → Menu bar**. The default stays icon only. Pausing hides the reading.
+- Optionally start with the window closed. Click the menu bar icon to open the dashboard.
+- Track up to 30 samples in the CPU, temperature and single-fan tiles. Hover over a chart for the range. Dual-fan Macs keep both RPM values.
+- Refresh enabled sensors on wake during monitoring. Paused sessions stay paused.
+- Flag MQTT errors in the menu bar. Click **Retry now** on the dashboard to retry immediately. Existing launch preferences, MQTT topics and selections carry over.
 
 - Archive the Python v0.2.0 collector and make its workflow manual-only. No routine maintenance or security updates are planned.
 - Add a dashboard preview, hardware reports and private security reporting.

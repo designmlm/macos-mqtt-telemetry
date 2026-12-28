@@ -1,14 +1,18 @@
-# Mac Telemetry 0.5.4
+# Mac Telemetry 0.5.5
 
-Open **Mac Telemetry 0.5.4.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+Open **Mac Telemetry 0.5.5.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
 
-[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.4) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
+[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.5) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
 
 ## Settings
 
+In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to open the dashboard.
+
+Hover over a dashboard chart for the low and high of up to 30 recent readings. CPU usage uses a 0–100% scale. Temperature and fan charts adapt to the sampled range. Dual-fan Macs show both speeds instead. Starting monitoring or waking during monitoring starts a fresh series.
+
 Click the top-right gear or press **⌘,**. In **General**, set refresh intervals, select drives or enable **Open on startup** to launch the app at login. General changes apply immediately. If macOS requests approval, follow the link to Login Items.
 
-**Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. Enable all three switches for unattended operation after login. With only MQTT enabled, manual refreshes can still publish.
+**Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. For unattended publishing, enable Open on startup, automatic monitoring and automatic MQTT publishing. With only MQTT enabled, manual refreshes can still publish.
 
 CPU power appears in **CPU activity** when available. It updates with **Temps**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
 

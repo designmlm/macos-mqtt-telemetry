@@ -20,6 +20,56 @@ extension Collector {
     var intervals: [Int] { [1,2,3,5,10,15,20,30,45,60,90,120,180,240,300,450,600] }
 }
 
+enum MenuMetric: String, CaseIterable {
+    case icon, usage, temperature, fan, power
+
+    var title: String {
+        switch self {
+        case .icon: return "Icon only"
+        case .usage: return "CPU usage"
+        case .temperature: return "CPU temperature"
+        case .fan: return "Fan speed"
+        case .power: return "CPU power"
+        }
+    }
+    var key: String {
+        switch self {
+        case .icon: return ""
+        case .usage: return "cpu_util"
+        case .temperature: return "cpu_package_temp"
+        case .fan: return "fan_speed"
+        case .power: return "processor_power"
+        }
+    }
+    var source: Collector { self == .usage ? .powerlog : .smc }
+    func display(_ value: Double?) -> String {
+        guard self != .icon, let value, value.isFinite else { return "" }
+        let digits = self == .power ? 1 : 0
+        let n = value.formatted(.number.precision(.fractionLength(digits)).grouping(.never))
+        switch self {
+        case .usage: return n + "%"
+        case .temperature: return n + "°C"
+        case .fan: return n + " rpm"
+        case .power: return n + " W"
+        case .icon: return ""
+        }
+    }
+}
+
+struct Trends {
+    private(set) var samples: [String: [Double]] = [:]
+    mutating func record(_ source: Collector, _ values: [String: Double]) {
+        for metric in [MenuMetric.usage, .temperature, .fan] where metric.source == source {
+            let key = metric.key
+            guard let value = values[key], value.isFinite else {
+                samples[key] = nil
+                continue
+            }
+            samples[key] = Array(((samples[key] ?? []) + [value]).suffix(30))
+        }
+    }
+}
+
 struct Reading {
     let values: [String: Double]
     let error: String?
@@ -62,7 +112,24 @@ final class Monitor: ObservableObject {
         if monitorOnLaunch && !running { toggle() }
     }
     @Published private(set) var running = false
-    @Published private(set) var history: [Double] = []
+    @Published private(set) var trends = Trends()
+    @Published var startHidden: Bool {
+        didSet { defaults.set(startHidden, forKey: "window.startHidden") }
+    }
+    @Published var menuMetric: MenuMetric {
+        didSet { defaults.set(menuMetric.rawValue, forKey: "menu.metric") }
+    }
+    var menuValue: String {
+        guard running else { return "" }
+        return menuMetric.display(readings[menuMetric.source]?.values[menuMetric.key])
+    }
+    func didWake() {
+        guard running else { return }
+        for source in enabled { invalidate(source) }
+        readings.removeAll()
+        trends = Trends()
+        schedule()
+    }
     @Published private var tasks = [Collector:Task<Void,Never>]()
     private var generation = [Collector:Int]()
     private var due = [Collector:TimeInterval]()
@@ -74,6 +141,8 @@ final class Monitor: ObservableObject {
 
     init(defaults:UserDefaults = .standard) {
         self.defaults = defaults
+        startHidden = defaults.bool(forKey: "window.startHidden")
+        menuMetric = MenuMetric(rawValue: defaults.string(forKey: "menu.metric") ?? "") ?? .icon
         monitorOnLaunch = defaults.bool(forKey: "monitor.onLaunch")
         publisher = PublisherModel(defaults:defaults)
         drives = defaults.data(forKey:"storage.volumes").flatMap { try? JSONDecoder().decode([Drive].self,from:$0) } ?? Drive.initial(Drive.mounted())
@@ -107,7 +176,7 @@ final class Monitor: ObservableObject {
         invalidate(source)
         if value == 0 {
             readings[source] = nil
-            if source == .powerlog { history = [] }
+            trends.record(source, [:])
         }
         if enabled.isEmpty { running = false }
         schedule()
@@ -115,7 +184,7 @@ final class Monitor: ObservableObject {
     func toggle() {
         guard !enabled.isEmpty else { return }
         running.toggle()
-        if running { due.removeAll() }
+        if running { due.removeAll(); readings.removeAll(); trends = Trends() }
         schedule()
     }
     func refresh() {
@@ -146,7 +215,7 @@ final class Monitor: ObservableObject {
             if token == generation[source,default:0] && enabled.contains(source) {
                 if source == .smc { seenSMC.formUnion(reading.values.keys) }
                 readings[source] = reading
-                if let usage = reading.values["cpu_util"] { history = Array((history + [usage]).suffix(30)) }
+                if source != .ssd { trends.record(source, reading.values) }
                 publisher.submit([(source,reading)],periods:periods)
             } else if source == .ssd && !running && enabled.contains(.ssd) {
                 sample(.ssd)
