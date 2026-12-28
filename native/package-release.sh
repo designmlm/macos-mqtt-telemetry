@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+trap 'echo "Release check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")"
 version=$(sed -n 's|.*<key>CFBundleShortVersionString</key><string>\([^<]*\)</string>.*|\1|p' build-app.sh)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -14,8 +15,11 @@ plutil -lint "$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
 for binary in "$app/Contents/MacOS/TelemetryMenu" MacTelemetry CompatibilityReport; do
     test -x "$binary"
-    test "$(lipo -archs "$binary")" = x86_64
-    test "$(otool -l "$binary" | awk '/minos / {print $2}')" = 14.0
+    arch=$(lipo -archs "$binary")
+    minimum=$(otool -l "$binary" | awk '$1 == "minos" {print $2}')
+    echo "$binary: architecture $arch, minimum macOS $minimum"
+    test "$arch" = x86_64
+    [[ "$minimum" =~ ^14[.]0([.]0)?$ ]]
 done
 codesign --verify --strict "$app"
 codesign --verify --strict CompatibilityReport

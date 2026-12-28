@@ -7,7 +7,7 @@ build="${2:-$PWD/.build/native}"
 mkdir -p "$build"
 app="$out/Mac Telemetry 0.5.4.app"
 mkdir -p "$app/Contents/MacOS"
-flags=(-O -swift-version 5 -package-name MacTelemetry -module-cache-path "${CACHE:-$build/modules}")
+flags=(-target x86_64-apple-macosx14.0 -O -swift-version 5 -package-name MacTelemetry -module-cache-path "${CACHE:-$build/modules}")
 ./build-core.sh "$build"
 cp "$build/MacTelemetry" "$out/MacTelemetry"
 swiftc "${flags[@]}" -I "$build" -L "$build" -lTelemetryCore -lIOReport -I Sources/AppleCounters/include Sources/TelemetryMenu/*.swift -o "$app/Contents/MacOS/TelemetryMenu"
