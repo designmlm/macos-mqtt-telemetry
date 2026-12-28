@@ -4,11 +4,13 @@ Monitor CPU activity, temperatures, fan speed and drive space from your Mac’s 
 
 **Intel preview · macOS 14 or later.** Designed for 8th-generation Intel Core Macs. Sampled on a 2018 MacBook Air. Check the [model list](native/Compatibility.md) before downloading. Apple silicon is outside the current target.
 
-[Download v0.5.5 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.5/Mac-Telemetry-v0.5.5-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.5) · [Build from source](native/Verification.md)
+[Download v0.5.6 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.6/Mac-Telemetry-v0.5.6-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.6) · [Build from source](native/Verification.md)
 
 This preview is ad hoc signed and has not been notarized. macOS may block it.
 
 <img src="docs/dashboard.png" width="556" alt="Mac Telemetry dashboard showing CPU activity, temperatures, fan speed and drive space">
+
+The CPU panel shows active thread averages, their range and the CPU frequency relative to its base clock. Temps shows the current hottest core and core average. Fan percentages use the hardware maximum when available.
 
 ## Get your first reading
 

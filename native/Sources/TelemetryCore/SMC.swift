@@ -21,6 +21,16 @@ package enum SMC {
             if name == "processor_power" && !(0.0...500.0).contains(x) { continue }
             result[name] = x
         }
+        let cores = (1...6).compactMap { result["core\($0)_temp"] }
+        if let hottest = cores.max() {
+            result["core_peak_c"] = hottest
+            result["core_mean_c"] = cores.reduce(0, +) / Double(cores.count)
+        }
+        for (sensor, key, output) in [("F0Mx", "fan_speed", "fan_pct"), ("F1Mx", "fan2_speed", "fan2_pct")] {
+            guard let rpm = result[key], let limit = try? probe(sensor),
+                  limit.isFinite, limit > 0, limit <= 20000 else { continue }
+            result[output] = min(100, 100 * rpm / limit)
+        }
         return result
     }
 

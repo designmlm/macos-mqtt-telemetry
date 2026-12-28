@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.6 — CPU, temperature and fan insights
+
+- Compare the lowest and highest active thread averages for the same one-second sample. Each thread excludes time spent idle.
+- See active CPU frequency as a percentage of the nominal base frequency. Above 100% means the average exceeded the base clock.
+- See the hottest core and the mean of the available core sensors.
+- Show each fan’s RPM as a percentage of its hardware maximum when available. Values are capped at 100%.
+- Select the new readings individually in Settings → Readings. Existing saved selections remain unchanged.
+
 ## v0.5.5 — Live menu bar and recent trends
 
 - Choose CPU usage, CPU temperature, fan speed or CPU power in **Settings → General → Menu bar**. The default stays icon only. Pausing hides the reading.

@@ -38,7 +38,20 @@ struct Checks {
         precondition(CPUFrequency.values(first,S([1],[1]),scale:1600).isEmpty)
         precondition(CPUFrequency.values(first,last,scale:0).isEmpty)
         precondition(CPUFrequency.values(first,last,scale:.nan).isEmpty)
-        print("11 native frequency checks passed")
+        let stats = CPUFrequency.summarized(result, baseMHz: 1600)
+        check(stats["thread_low_mhz"], 1600)
+        check(stats["thread_high_mhz"], 3200)
+        check(stats["cpu_base_pct"], 125)
+        precondition(CPUFrequency.summarized(idle, baseMHz: 0)["cpu_base_pct"] == nil)
+        precondition(CPUFrequency.summarized(["logical_0_mhz": 800], baseMHz: 800)["thread_low_mhz"] == nil)
+        let mock = ["TC1C": 71.0, "TC2C": 76, "TC3C": 130, "F0Ac": 4000, "F0Mx": 8000, "F1Ac": 8010, "F1Mx": 8000]
+        let summary = SMC.collect { mock[$0] ?? .nan }
+        check(summary["core_peak_c"], 76)
+        check(summary["core_mean_c"], 73.5)
+        check(summary["fan_pct"], 50)
+        check(summary["fan2_pct"], 100)
+        precondition(SMC.collect { $0 == "F0Ac" ? 3000 : 0 }["fan_pct"] == nil)
+        print("Native frequency, temperature summaries and fan percentage checks passed")
         try verifyFixture()
     }
 }

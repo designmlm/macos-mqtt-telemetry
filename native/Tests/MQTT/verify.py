@@ -36,30 +36,34 @@ with tempfile.TemporaryDirectory() as folder:
         assert json.loads(received['test/telemetry/powerlog'])=={'cpu_util':13}
         assert json.loads(received['test/telemetry/drives/disk_test2/free_gb'])==200
         print('Verified filtered states and discovery on loopback')
-        sub = sp.Popen(command+['-i','complete','-R','-C',str(n+15)],stdout=sp.PIPE,text=True)
+        sub = sp.Popen(command+['-i','complete','-R','-C',str(n+21)],stdout=sp.PIPE,text=True)
         wait_for('Sending SUBACK to complete')
         sp.run([sys.argv[1],port],check=True,timeout=22)
         lines = sub.communicate(timeout=17)[0].splitlines()
         messages = {k:json.loads(v) for k,v in (line.split(' ',1) for line in lines)}
-        assert len(messages)==n+15 and messages['test/telemetry/external_ssd_free_gb']==123.45
+        assert len(messages)==n+21 and messages['test/telemetry/external_ssd_free_gb']==123.45
         assert messages['test/telemetry/drives/disk_test2/free_gb']==456.78
         assert messages['homeassistant/sensor/swift_test/disk_test2/config']['state_topic']=='test/telemetry/drives/disk_test2/free_gb'
         assert messages['test/telemetry/smc_data']['cpu_package_temp']==53.5
         assert messages['test/telemetry/powerlog']['cpu_freq']==1500
-        retained = sp.check_output(command+['-C',str(n+11)],text=True,timeout=17).splitlines()
-        assert len(retained)==n+11 and all(line.startswith('homeassistant/sensor/swift_test/') for line in retained)
+        retained = sp.check_output(command+['-C',str(n+17)],text=True,timeout=17).splitlines()
+        assert len(retained)==n+17 and all(line.startswith('homeassistant/sensor/swift_test/') for line in retained)
         assert all(messages[line.split(' ',1)[0]]['state_topic'] in messages for line in retained)
         cpu = messages['test/telemetry/powerlog']
-        keys = {'cpu_freq', 'cpu_util'} | {f'logical_{i}_mhz' for i in range(n)}
+        assert cpu['cpu_base_pct']==93.75 and cpu['thread_low_mhz']==1400
+        assert messages['test/telemetry/smc_data']['fan_pct']==25
+        assert messages['test/telemetry/smc_data']['core_mean_c']==51.5
+        assert messages['test/telemetry/smc_data']['core_peak_c']==52
+        keys = {'cpu_freq', 'cpu_util','cpu_base_pct','thread_low_mhz','thread_high_mhz'} | {f'logical_{i}_mhz' for i in range(n)}
         assert set(cpu)==keys
         for key in keys:
             cfg = messages[f'homeassistant/sensor/swift_test/{key}/config']
             assert cfg['unique_id']=='swift_test_'+key and cfg['expire_after']==180
             assert cfg['state_topic']=='test/telemetry/powerlog'
             assert cfg['value_template']=='{{ value_json.'+key+' | default(none) }}'
-            if key != 'cpu_util':
+            if key not in ('cpu_util','cpu_base_pct'):
                 assert cfg['device_class']=='frequency' and cfg['unit_of_measurement']=='MHz'
-        assert len({json.loads(line.split(' ',1)[1])['unique_id'] for line in retained})==n+11
+        assert len({json.loads(line.split(' ',1)[1])['unique_id'] for line in retained})==n+17
         print('Verified subscriber payloads, discovery mappings and retained configs')
     finally:
         if sub and sub.poll() is None:

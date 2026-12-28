@@ -38,6 +38,28 @@ public enum CPUFrequency {
         return Double(hz) / 1e6
     }
 
+    static let baseMHz: Double = {
+        var hz: UInt64 = 0
+        var size = MemoryLayout.size(ofValue: hz)
+        guard sysctlbyname("hw.cpufrequency", &hz, &size, nil, 0) == 0 else { return 0 }
+        return Double(hz) / 1e6
+    }()
+
+    package static func summarized(_ values: [String:Double], baseMHz: Double) -> [String:Double] {
+        // Only summarize complete samples. Idle threads have no active frequency.
+        guard let active = values["cpu_freq"], active.isFinite, active > 0 else { return values }
+        var result = values
+        let rates = values.compactMap { key, value in
+            key.hasPrefix("logical_") && key.hasSuffix("_mhz") && value.isFinite && value > 0 ? value : nil
+        }
+        result["thread_low_mhz"] = rates.min()
+        result["thread_high_mhz"] = rates.max()
+        if baseMHz.isFinite && baseMHz > 0 {
+            result["cpu_base_pct"] = active / baseMHz * 100
+        }
+        return result
+    }
+
     package struct Snapshot {
         let a, m: [UInt64]
         package init(_ a: [UInt64], _ m: [UInt64]) { self.a = a; self.m = m }
@@ -86,5 +108,5 @@ func cpuSample() throws -> [String:Double] {
     if let old, let new, let usage = new.utilization(since: old) { values["cpu_util"] = usage }
     if let first, let last { values.merge(CPUFrequency.values(first,last,scale:scale)) { _, v in v } }
     guard !values.isEmpty else { throw Failure("No CPU counters available") }
-    return values
+    return CPUFrequency.summarized(values, baseMHz: CPUFrequency.baseMHz)
 }

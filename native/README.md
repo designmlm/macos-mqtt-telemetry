@@ -1,8 +1,8 @@
-# Mac Telemetry 0.5.5
+# Mac Telemetry 0.5.6
 
-Open **Mac Telemetry 0.5.5.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+Open **Mac Telemetry 0.5.6.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
 
-[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.5) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
+[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.6) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
 
 ## Settings
 
@@ -50,3 +50,9 @@ The sampler writes JSON records for CPU activity, SMC readings and a single defa
 ## Interpreting sensors
 
 Refresh once before choosing MQTT sensors to narrow the list to detected SMC readings. The [Intel Mac sensor catalog](https://github.com/acidanthera/VirtualSMC/blob/master/Docs/iStat.txt) identifies TPCD as the chipset (Platform Controller Hub) and TCSA as the CPU System Agent. Hover over the readings for the hardware codes. Existing MQTT keys `gpu_temp` and `package_temp` are preserved for compatibility. Confirm the sensor location on your model before relying on these in automations.
+
+## Derived readings in 0.5.6
+
+The CPU sample includes `thread_low_mhz` and `thread_high_mhz` for the range across active logical CPU averages during one second. Idle threads are excluded. Incomplete counter sets suppress the range. `cpu_base_pct` is the weighted active frequency divided by the nominal clock from `hw.cpufrequency`, multiplied by 100. It can exceed 100% and does not indicate a requested clock or diagnose throttling.
+
+The SMC sample includes `core_peak_c` and `core_mean_c` for the hottest and mean of the available core readings. `fan_pct` and `fan2_pct` use the corresponding F0Mx and F1Mx limits and cap the result at 100%. Missing or invalid inputs suppress the corresponding reading. The app does not change any hardware settings.

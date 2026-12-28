@@ -33,6 +33,9 @@ struct Integration {
         let drives = try JSONDecoder().decode([Drive].self,from:Data("""
         [{"id":"test1","name":"External SSD","path":"/Volumes/External SSD"},{"id":"test2","name":"System","path":"/"}]
         """.utf8))
+        cpu["thread_low_mhz"] = 1400
+        cpu["thread_high_mhz"] = Double(1400 + (n-1)*50)
+        cpu["cpu_base_pct"] = 93.75
         var subset = config
         subset.selection = ["cpu_util","disk_test2"]
         let filtered = try Publication.messages(subset,.powerlog,cpu,interval:1,device:"swift_test")
@@ -52,13 +55,13 @@ struct Integration {
         precondition(none.isEmpty)
         let sets: [(Collector,[String:Double])] = [
             (.powerlog,cpu),
-            (.smc,["fan_speed":2000,"processor_power":5.5,"core1_temp":51,"core2_temp":52,
+            (.smc,["core_mean_c":51.5,"core_peak_c":52,"fan_pct":25,"fan_speed":2000,"processor_power":5.5,"core1_temp":51,"core2_temp":52,
                    "cpu_package_temp":53.5,"gpu_temp":50,"package_temp":55]),
             (.ssd,["disk_test1":123.45,"disk_test2":456.78])]
         let batch = try sets.flatMap { try Publication.messages(config,$0.0,$0.1,interval:Int($0.0.interval),device:"swift_test",drives:drives) }
-        precondition(batch.count == n+15 && batch.filter(\.retained).count == n+11)
+        precondition(batch.count == n+21 && batch.filter(\.retained).count == n+17)
         let client = MQTTSession()
         try await client.run(config,password:password,messages:batch)
-        print("Acknowledged \(n+11) configs and 4 state messages")
+        print("Acknowledged \(n+17) configs and 4 state messages")
     }
 }

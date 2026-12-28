@@ -1,4 +1,4 @@
-# Intel compatibility · 0.5.5
+# Intel compatibility · 0.5.6
 
 This release targets Macs with 8th-generation Intel Core processors running macOS 14 or newer. The test baseline is macOS 14.8.9 on MacBookAir8,1. The target excludes other processor generations sold in the same year, including Xeon models. No model whitelist restricts the app.
 
@@ -23,7 +23,7 @@ For Apple’s configurations, see the [2018 Air](https://support.apple.com/en-us
 
 Run `./build-app.sh` then `./test-compatibility.sh` on a development Mac. Each profile supplies an artificial reference rate and thread count. The tests exercise counter arithmetic, incomplete pairs, selected sensor decoding paths and MQTT payload generation. One and two fan fixtures are exercised for each CPU. These are deliberately synthetic, including the sensor keys. Actual measurements use the host reference clock. The nominal speed from the CSV is never substituted for a live reading.
 
-SMC probes are independent. The app attempts TC0P, TC1C through TC6C, TCSA, TPCD, PCPT, F0Ac and F1Ac. A missing or invalid sensor cannot suppress valid peers. A dash indicates missing data. SMC codes can represent different physical locations across models. The original Core 1 and Core 2 labels correspond to TC1C and TC2C. The dashboard uses the [Intel SMC sensor catalog](https://github.com/acidanthera/VirtualSMC/blob/master/Docs/iStat.txt) labels for TPCD (chipset) and TCSA (CPU System Agent). These are conventional identifications, not independently calibrated sensor locations. Fan speed is F0Ac. This list is deliberately limited and may miss other keys.
+SMC probes are independent. The app attempts TC0P, TC1C through TC6C, TCSA, TPCD, PCPT, F0Ac and F1Ac, plus F0Mx and F1Mx for detected fans. A missing or invalid sensor cannot suppress valid peers. A dash indicates missing data. SMC codes can represent different physical locations across models. The original Core 1 and Core 2 labels correspond to TC1C and TC2C. The dashboard uses the [Intel SMC sensor catalog](https://github.com/acidanthera/VirtualSMC/blob/master/Docs/iStat.txt) labels for TPCD (chipset) and TCSA (CPU System Agent). These are conventional identifications, not independently calibrated sensor locations. Fan speed is F0Ac. This list is deliberately limited and may miss other keys.
 
 IOReport is a private macOS interface. Missing counter pairs suppress the aggregate frequency while valid threads and independent CPU usage can still be displayed. An idle thread is omitted. Software tests cannot establish the reference clock accuracy, actual counter availability, sensor meaning or OS compatibility on a different Mac.
 

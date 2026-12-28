@@ -15,7 +15,8 @@ struct Dashboard: View {
         return value.formatted(.number.precision(.fractionLength(digits)).grouping(.never))
     }
     private func tile(_ metric: MenuMetric, _ icon: String, _ unit: String, _ color: Color) -> some View {
-        let title = metric.title
+        let title = metric == .fan && monitor.readings[.smc]?.values["fan_pct"] != nil
+            ? "Fan · " + number(.smc, "fan_pct") + "%" : metric.title
         let value = number(metric.source, metric.key, metric == .fan ? 0 : 1)
         let points = monitor.trends.samples[metric.key] ?? []
         return VStack(alignment: .leading, spacing: 9) {
@@ -158,6 +159,12 @@ struct Dashboard: View {
                     .help("Average over one second, weighted by each logical CPU’s active time.")
                 if hasPower { power }
             }
+            HStack(spacing: 16) {
+                metric("Lowest thread", .powerlog, "thread_low_mhz", "MHz")
+                metric("Highest", .powerlog, "thread_high_mhz", "MHz")
+                metric("Of base", .powerlog, "cpu_base_pct", "%")
+            }
+            .help("Range of active thread averages. The weighted average is compared with the nominal CPU frequency.")
             Text(Self.topology)
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,6 +194,12 @@ struct Dashboard: View {
             } else if keys.isEmpty {
                 Text("No additional temperature sensors detected.").font(.caption).foregroundStyle(.secondary)
             } else {
+                if monitor.seenSMC.contains("core_peak_c") {
+                    HStack(spacing: 20) {
+                        metric("Hottest core", .smc, "core_peak_c", "°C", 1)
+                        metric("Core average", .smc, "core_mean_c", "°C", 1)
+                    }.help("Current readings from available CPU cores.")
+                }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: min(keys.count, 4)), spacing: 8) {
                     ForEach(keys, id: \.self) { key in
                         if let info = Publication.metrics[key] {
@@ -206,8 +219,8 @@ struct Dashboard: View {
                 tile(.temperature, "thermometer.medium", "°C", peach)
                 if monitor.seenSMC.contains("fan2_speed") {
                     VStack(spacing: 9) {
-                        metric("Fan 1", .smc, "fan_speed", "RPM")
-                        metric("Fan 2", .smc, "fan2_speed", "RPM")
+                        metric(monitor.readings[.smc]?.values["fan_pct"] == nil ? "Fan 1" : "F1 · " + number(.smc, "fan_pct") + "%", .smc, "fan_speed", "RPM")
+                        metric(monitor.readings[.smc]?.values["fan2_pct"] == nil ? "Fan 2" : "F2 · " + number(.smc, "fan2_pct") + "%", .smc, "fan2_speed", "RPM")
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(12).background(blue.opacity(0.085), in: RoundedRectangle(cornerRadius: 13))

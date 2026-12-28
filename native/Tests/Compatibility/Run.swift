@@ -43,10 +43,11 @@ struct Matrix {
             func evaluate() -> [String:Double] {
                 CPUFrequency.values(first,.init(a,m),scale:scale)
             }
-            let values = evaluate()
-            precondition(values.count == n+1 && values["cpu_freq"] == scale/2)
+            let values = CPUFrequency.summarized(evaluate(), baseMHz: scale)
+            precondition(values["thread_low_mhz"] == scale/2 && values["thread_high_mhz"] == scale/2 && values["cpu_base_pct"] == 50)
+            precondition(values.count == n+4 && values["cpu_freq"] == scale/2)
             let batch = try Publication.messages(broker,.powerlog,values,interval:1,device:"test",logical:n)
-            precondition(batch.count == n+2 && Set(batch.map(\.topic)).count == batch.count)
+            precondition(batch.count == n+5 && Set(batch.map(\.topic)).count == batch.count)
             for i in 0..<n {
                 let key = CPUFrequency.key(i)
                 precondition(values[key] == scale/2 && batch.contains { $0.topic.hasSuffix("/\(key)/config") })
@@ -65,7 +66,7 @@ struct Matrix {
                     guard let value = mock[key] else { throw CocoaError(.fileReadUnknown) }
                     return value
                 }
-                precondition(sensors.count == cores+fans+1 && sensors["gpu_temp"] == nil && sensors["processor_power"] == nil)
+                precondition(sensors.count == cores+fans+3 && sensors["gpu_temp"] == nil && sensors["processor_power"] == nil)
                 let packets = try Publication.messages(broker,.smc,sensors,interval:30,device:"test")
                 precondition(packets.count == sensors.count+1)
                 let state = try JSONDecoder().decode([String:Double].self,from:packets.last!.body)
