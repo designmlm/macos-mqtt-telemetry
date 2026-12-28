@@ -5,19 +5,25 @@
 
 Monitor an Intel Mac from its menu bar and send selected readings to Home Assistant over MQTT. The Swift app runs locally with publishing off by default. It requires macOS 14 or newer and runs without Intel Power Gadget, Python or administrator privileges.
 
-**[Download the Intel app](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.2/Mac-Telemetry-v0.5.2-Intel.zip)** · [v0.5.2 prerelease and checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.2) · [Changelog](CHANGELOG.md)
+**[Download the Intel app](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.3/Mac-Telemetry-v0.5.3-Intel.zip)** · [v0.5.3 prerelease and checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.3) · [Changelog](CHANGELOG.md)
+
+## Settings
+
+Click the top-right gear or press **⌘,**. In **General**, set refresh intervals, select drives or enable **Open on startup** to launch the app at login. General changes apply immediately. If macOS requests approval, follow the link to Login Items. Monitoring and MQTT publishing remain off at launch.
+
+CPU power appears in **CPU activity** when available. It updates with **Temps**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
 
 ## First reading
 
-1. Quit any earlier native build. Extract the app ZIP and open **Mac Telemetry 0.5.2.app**. The build is ad hoc signed and has not been notarized. If macOS blocks it, [build locally](native/Verification.md).
+1. Quit any earlier native build. Extract the app ZIP and open **Mac Telemetry 0.5.3.app**. The build is ad hoc signed and has not been notarized. If macOS blocks it, [build locally](native/Verification.md).
 2. Choose **Drives → Choose drives…**, select your volumes and press **⌘R**. Check the readings before enabling MQTT.
 3. Pick an interval for each group, then click **Start monitoring**. The waveform icon brings the window back after you close it.
-4. For Home Assistant, open **MQTT → Connection**, enter the broker details and test the connection. In **Readings**, select what to share. Follow [entity setup](native/HomeAssistant.md) to enable discovery.
+4. For Home Assistant, open **Settings → MQTT connection**, enter the broker details and test the connection. In **Readings**, select what to share. Follow [entity setup](native/HomeAssistant.md) to enable discovery.
 
 | Group | Readings | Default interval |
 | --- | --- | --- |
 | CPU activity | Usage, active frequency and per-thread averages | 60 seconds |
-| Thermals and fan | Available temperature, fan and power sensors | 30 seconds |
+| Temps | Available temperature, fan and power sensors | 30 seconds |
 | Drives | Available GB for each selected local volume | 10 minutes |
 
 Set each group to **Off** or any whole number of seconds from 1 to 600. Measurements are read-only. The app never changes fan speeds or power settings.

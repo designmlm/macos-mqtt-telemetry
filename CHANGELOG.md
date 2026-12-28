@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.3 — Dashboard and startup settings
+
+- Show CPU power in CPU activity and keep both fan readings in the fan tile. The Temps card shows only temperatures.
+- Open Settings from the top-right gear or ⌘, to manage startup, sampling, drives and MQTT.
+- Add an optional macOS login item. Opening the app leaves monitoring and publishing off.
+- Preserve sampling intervals, MQTT topics and payloads.
+
 ## v0.5.2 — Swift builds and release verification
 
 - Swift is the primary implementation. Python v0.2.0 remains available for existing launchd installations in maintenance mode.

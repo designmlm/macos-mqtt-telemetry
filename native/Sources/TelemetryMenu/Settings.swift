@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 import TelemetryCore
 
@@ -7,16 +8,17 @@ struct TelemetryRoot: View {
     @State private var editing = false
     var body: some View {
         if editing {
-            BrokerScreen(monitor:monitor, publisher: publisher) { editing = false }
+            SettingsScreen(monitor:monitor, publisher: publisher) { editing = false }
         } else {
             Dashboard(monitor:monitor, publisher:publisher) { editing = true }
         }
     }
 }
 
-struct BrokerScreen: View {
+struct SettingsScreen: View {
     @ObservedObject var monitor: Monitor
-    @State private var page = 0
+    private enum Page { case general, connection, readings, guide }
+    @State private var page = Page.general
     @ObservedObject var publisher: PublisherModel
     let close: () -> Void
     @State private var draft = Broker()
@@ -173,9 +175,9 @@ struct BrokerScreen: View {
         VStack(alignment:.leading,spacing:17) {
             Text("Create Home Assistant entities").font(.title3.bold())
             step("1","Connect Home Assistant","Under Settings → Devices & services, add or open MQTT. Connect it to your broker. Enable discovery with the default homeassistant prefix.")
-            step("2","Connect this Mac","On Connection, use the same broker with an account allowed to publish. Use the broker’s LAN address when it runs on another machine. Test connection checks login only.")
+            step("2","Connect this Mac","On MQTT connection, use the same broker with an account allowed to publish. Use the broker’s LAN address when it runs on another machine. Test connection checks login only.")
             step("3","Choose the readings","Select the volumes on the dashboard and the values in Readings. Keep their collection intervals enabled.")
-            step("4","Publish once","On Connection, enable Home Assistant discovery and Publish readings this session. Click Save & enable, then Refresh on the dashboard.")
+            step("4","Publish once","On MQTT connection, enable Home Assistant discovery and Publish readings this session. Click Save & enable, then Refresh on the dashboard.")
             step("5","Find your entities","In Settings → Devices & services → MQTT, open Mac Telemetry (Swift). Add its entities to a dashboard. Start monitoring for ongoing updates.")
             Divider()
             Text("No YAML is needed. If nothing appears, check broker permissions for both the state prefix and homeassistant/sensor.").font(.callout).foregroundStyle(.secondary)
@@ -185,18 +187,20 @@ struct BrokerScreen: View {
     var body: some View {
         VStack(alignment:.leading,spacing:13) {
             HStack {
-                Button(action:close) { Image(systemName:"chevron.left") }.help("Discard changes")
-                Text("MQTT settings").font(.title2.bold())
+                Button(action:close) { Image(systemName:"chevron.left") }.help("Back to dashboard and discard unsaved MQTT changes")
+                Text("Settings").font(.title2.bold())
                 Spacer()
                 Text(publisher.status).font(.caption).foregroundStyle(accent)
             }
             Picker("Settings",selection:$page) {
-                Text("Connection").tag(0)
-                Text("Readings").tag(1)
-                Text("Entity setup").tag(2)
+                Text("General").tag(Page.general)
+                Text("MQTT connection").tag(Page.connection)
+                Text("Readings").tag(Page.readings)
+                Text("Entity setup").tag(Page.guide)
             }.labelsHidden().pickerStyle(.segmented).disabled(testing)
-            if page == 1 { readings }
-            else if page == 2 { guide }
+            if page == .general { GeneralSettings(monitor: monitor) }
+            else if page == .readings { readings }
+            else if page == .guide { guide }
             else {
             Group {
                 connection.padding(14).background(.white.opacity(0.055),in:RoundedRectangle(cornerRadius:13))
@@ -216,14 +220,21 @@ struct BrokerScreen: View {
             }
             }
             HStack {
-                if page == 0 { Button(testing ? "Testing…" : "Test connection",action:check).disabled(testing) }
+                if page == .connection { Button(testing ? "Testing…" : "Test connection",action:check).disabled(testing) }
                 Spacer()
-                Button("Cancel",action:close).keyboardShortcut(.cancelAction)
-                Button(publishing ? "Save & enable" : "Save",action:save)
-                    .buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(testing)
+                if page == .general && loaded { Text("MQTT settings").font(.caption).foregroundStyle(.secondary) }
+                if !loaded {
+                    Button("Done", action: close).keyboardShortcut(.cancelAction)
+                } else {
+                    Button("Discard MQTT changes",action:close).keyboardShortcut(.cancelAction)
+                    Button(publishing ? "Save & enable" : "Save",action:save)
+                        .buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(testing)
+                }
             }
         }.frame(width:516).padding(20).environment(\.colorScheme,.dark)
-        .onAppear { restore() }
+        .onChange(of: page) { _, value in
+            if value != .general && !loaded { restore() }
+        }
         .onDisappear { testSession?.cancel() }
         .onChange(of:draft) { _, value in
             if account != value.account {
@@ -234,5 +245,56 @@ struct BrokerScreen: View {
             if loaded && value != publisher.config { feedback = "" }
         }
         .onChange(of:password) { _,_ in if !testing { feedback = "" } }
+    }
+}
+
+private struct GeneralSettings: View {
+    @ObservedObject var monitor: Monitor
+    @State private var status = SMAppService.mainApp.status
+    @State private var failure: String?
+
+    private func setStartup(_ enabled: Bool) {
+        failure = nil
+        do {
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        } catch {
+            failure = error.localizedDescription
+        }
+        status = SMAppService.mainApp.status
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle("Open on startup", isOn: Binding(
+                get: { status == .enabled || status == .requiresApproval },
+                set: setStartup
+            )).toggleStyle(.switch).controlSize(.small)
+            Text("Open Mac Telemetry when you log in. Monitoring and MQTT publishing start off.")
+                .font(.caption).foregroundStyle(.secondary)
+            if let failure { Text(failure).foregroundStyle(.orange) }
+            if status == .requiresApproval {
+                Button("Allow Mac Telemetry in Login Items…") {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
+            }
+            Divider()
+            Text("Refresh intervals").font(.headline)
+            ForEach(Collector.allCases, id: \.self) { source in
+                HStack {
+                    Label(source.title, systemImage: source.symbol)
+                    if source == .ssd { DrivePicker(monitor: monitor) }
+                    Spacer()
+                    IntervalControl(monitor: monitor, source: source)
+                }
+            }
+            Text("Temps also controls fan speed and CPU power. General changes apply immediately.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(14).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 13))
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            status = SMAppService.mainApp.status
+            failure = nil
+        }
     }
 }

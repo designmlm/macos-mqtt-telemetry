@@ -56,6 +56,10 @@ struct Dashboard: View {
                         .foregroundStyle(peach).font(.caption).textSelection(.enabled)
                 }
             }
+            if source == .powerlog && monitor.enabled.contains(.smc) && monitor.seenSMC.contains("processor_power") {
+                metric("CPU power", .smc, "processor_power", "W", 2)
+                    .help("Updated with the Temps interval.")
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 13)
         .background(panel, in: RoundedRectangle(cornerRadius: 13))
@@ -74,8 +78,6 @@ struct Dashboard: View {
                 }.font(.caption)
             }
             Spacer()
-            Button(action: settings) { Label("MQTT",systemImage:"antenna.radiowaves.left.and.right") }
-                .help("MQTT settings").keyboardShortcut(",")
             Button(action: monitor.refresh) {
                 if monitor.busy && !monitor.running {
                     ProgressView().controlSize(.small).frame(width: 18, height: 18)
@@ -91,6 +93,10 @@ struct Dashboard: View {
             }
             .buttonStyle(.borderedProminent).tint(mint)
             .disabled(monitor.enabled.isEmpty || (monitor.busy && !monitor.running))
+            Button(action: settings) {
+                Image(systemName: "gearshape").font(.system(size: 16)).frame(width: 20, height: 20)
+            }
+            .help("Settings (⌘,)").accessibilityLabel("Settings").keyboardShortcut(",")
         }
     }
     private static let model: String = {
@@ -149,13 +155,16 @@ struct Dashboard: View {
     }
     private var thermal: some View {
         section(.smc, peach) {
+            let keys = Monitor.temperatureKeys(for: monitor.seenSMC)
             if monitor.seenSMC.isEmpty {
                 Text("Available sensors appear after a successful reading.").font(.caption).foregroundStyle(.secondary)
+            } else if keys.isEmpty {
+                Text("No additional temperature sensors detected.").font(.caption).foregroundStyle(.secondary)
             }
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:10) {
-                ForEach(monitor.thermalKeys.filter { monitor.seenSMC.contains($0) && $0 != "cpu_package_temp" && $0 != "fan_speed" },id:\.self) { key in
+                ForEach(keys,id:\.self) { key in
                     if let info = Publication.metrics[key] {
-                        metric(info.0, .smc, key, info.1, key == "processor_power" ? 2 : 0)
+                        metric(info.0, .smc, key, info.1)
                     }
                 }
             }
@@ -167,7 +176,16 @@ struct Dashboard: View {
             HStack(spacing: 10) {
                 tile("CPU usage", "waveform.path.ecg", number(.powerlog, "cpu_util", 1), "%", mint)
                 tile("CPU sensor", "thermometer.medium", number(.smc, "cpu_package_temp", 1), "°C", peach)
-                tile("Fan speed", "fanblades", number(.smc, "fan_speed"), "RPM", blue)
+                if monitor.seenSMC.contains("fan2_speed") {
+                    VStack(spacing: 9) {
+                        metric("Fan 1", .smc, "fan_speed", "RPM")
+                        metric("Fan 2", .smc, "fan2_speed", "RPM")
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(12).background(blue.opacity(0.085), in: RoundedRectangle(cornerRadius: 13))
+                } else {
+                    tile("Fan speed", "fanblades", number(.smc, "fan_speed"), "RPM", blue)
+                }
             }
             if let issue = publisher.issue {
                 Text(issue).foregroundStyle(peach).font(.caption)

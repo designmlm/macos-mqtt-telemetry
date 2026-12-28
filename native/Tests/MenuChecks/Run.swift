@@ -9,6 +9,10 @@ struct MenuChecks {
         let db = UserDefaults(suiteName:suite)!
         defer { db.removePersistentDomain(forName:suite) }
         let m = Monitor(defaults:db)
+        let sensors: Set<String> = ["processor_power", "cpu_package_temp", "fan_speed", "fan2_speed", "core1_temp", "gpu_temp"]
+        precondition(Monitor.temperatureKeys(for: sensors) == ["core1_temp", "gpu_temp"])
+        precondition(Monitor.temperatureKeys(for: []).isEmpty)
+        precondition(m.thermalKeys.contains("processor_power") && Collector.smc.title == "Temps")
         precondition(!m.running && !m.busy && !m.publisher.enabled)
         precondition(m.periods == [.smc:30,.powerlog:60,.ssd:600])
         for source in Collector.allCases {

@@ -26,7 +26,7 @@ struct Report {
             }
             samples.append(pair)
         }
-        let info:[String:Any] = ["version":"0.5.2","model":sysText("hw.model"),
+        let info:[String:Any] = ["version":"0.5.3","model":sysText("hw.model"),
            "macOS":sysText("kern.osproductversion"),"cpu":sysText("machdep.cpu.brand_string"),
            "physical":sysNumber("hw.physicalcpu"),"logical":CPUFrequency.logicalCount,
            "referenceHz":sysNumber("machdep.tsc.frequency"),"samples":samples]

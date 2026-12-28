@@ -6,14 +6,14 @@ extension Collector {
     var title: String {
         switch self {
         case .powerlog: return "CPU activity"
-        case .smc: return "Thermals & fan"
+        case .smc: return "Temps"
         case .ssd: return "Drives"
         }
     }
     var symbol: String {
         switch self {
         case .powerlog: return "cpu"
-        case .smc: return "fanblades"
+        case .smc: return "thermometer.medium"
         case .ssd: return "externaldrive"
         }
     }
@@ -45,6 +45,11 @@ final class Monitor: ObservableObject {
     @Published private(set) var readings: [Collector: Reading] = [:]
     @Published private(set) var periods: [Collector:Int]
     @Published private(set) var seenSMC = Set<String>()
+    static func temperatureKeys(for sensors: Set<String>) -> [String] {
+        Publication.thermalKeys.filter {
+            sensors.contains($0) && $0.hasSuffix("_temp") && $0 != "cpu_package_temp"
+        }
+    }
     var thermalKeys:[String] {
         if seenSMC.isEmpty { return Publication.thermalKeys }
         return Publication.thermalKeys.filter { seenSMC.contains($0) }
