@@ -39,11 +39,12 @@ jobs:
         run: ./test-menu.sh
       - name: Processor and sensor compatibility
         run: ./test-compatibility.sh
+      - name: Build pinned Mosquitto test tools
+        timeout-minutes: 5
+        run: ./Tools/ci-mosquitto.sh
       - name: MQTT publishing and discovery with loopback Mosquitto
-        run: |
-          brew install mosquitto
-          export PATH="$(brew --prefix mosquitto)/sbin:$(brew --prefix mosquitto)/bin:$PATH"
-          ./test-mqtt.sh
+        timeout-minutes: 3
+        run: ./test-mqtt.sh
       - name: Verify binaries and package Intel archives
         run: ./package-release.sh
       - uses: actions/upload-artifact@v7

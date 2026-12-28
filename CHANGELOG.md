@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Archive the Python v0.2.0 collector and make its workflow manual-only. No routine maintenance or security updates are planned.
+- Add a dashboard preview, hardware reports and private security reporting.
+- Build the test broker separately for Intel CI and add an optional Developer ID release procedure.
+
 ## v0.5.4 — Clearer readings and automatic startup
 
 - Pair CPU frequency and power side by side. Give each temperature its own labeled value.

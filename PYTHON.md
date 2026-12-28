@@ -1,6 +1,6 @@
-# Python collector · v0.2.0 maintenance guide
+# Python collector · v0.2.0 archive
 
-**Maintenance only.** Existing installations can keep using the headless collector. Critical fixes, security updates and regression tests continue here. New features go to the [Swift app](native/README.md).
+**Archived.** These instructions remain available for existing installations. No routine maintenance or security updates are planned. Changes will only be considered on request. Use the [Swift app](native/README.md) for new installations.
 
 The service still uses `telemetry.py`, `requirements.txt` and the files under `examples/`. These paths have not moved. The instructions below apply only to Python. To try the app alongside the service, choose a distinct state prefix in Swift and review the [entity setup guide](native/HomeAssistant.md). No settings or entity IDs migrate automatically.
 
@@ -168,7 +168,7 @@ rm ~/Library/LaunchAgents/io.github.macos-mqtt-telemetry.plist
 python3 -m unittest discover -s tests -v
 ```
 
-Default tests use synthetic fixtures and mocks. To include real local MQTT tests, install Mosquitto 2.x and Paho, then run `RUN_MQTT_TESTS=1 python3 -m unittest discover -s tests -v`. The suite starts a temporary loopback broker on a dynamic port. GitHub Actions runs the maintenance suite on Linux and Intel macOS. A macOS runner does not substitute for validation on supported physical Intel hardware.
+Default tests use synthetic fixtures and mocks. To include real local MQTT tests, install Mosquitto 2.x and Paho, then run `RUN_MQTT_TESTS=1 python3 -m unittest discover -s tests -v`. The suite starts a temporary loopback broker on a dynamic port. The manual GitHub Actions workflow can run the archived suite on Linux and Intel macOS. A macOS runner does not substitute for validation on supported physical Intel hardware.
 
 This edition uses its own MQTT namespace, Home Assistant IDs, credentials and launchd label. Existing dashboards and automations are not modified.
 

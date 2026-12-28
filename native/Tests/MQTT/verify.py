@@ -11,22 +11,33 @@ with tempfile.TemporaryDirectory() as folder:
     sp.run(['mosquitto_passwd','-b','-c',str(creds),'test','temporary-local-test'],check=True)
     config = root/'broker.conf'
     config.write_text(f'listener {port} 127.0.0.1\nallow_anonymous false\npassword_file {creds}\npersistence false\n')
-    server = sp.Popen(['mosquitto','-c',str(config)],stderr=sp.DEVNULL)
+    # A cold start can take longer than the first live (non-retained) publish.
+    log = root/'broker.log'
+    with log.open('w') as output:
+        server = sp.Popen(['mosquitto','-v','-c',str(config)],stderr=output)
+
+    def wait_for(event):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and server.poll() is None:
+            if event in log.read_text():
+                return
+            time.sleep(.05)
+        raise RuntimeError(f'Missing {event} in test broker log: {log.read_text()}')
+
     sub = None
     try:
-        time.sleep(.5)
-        assert server.poll() is None
+        wait_for(' running')
         command = ['mosquitto_sub','-h','127.0.0.1','-p',port,'-u','test','-P','temporary-local-test','-t','#','-v','-W','15']
-        sub = sp.Popen(command+['-C','4'],stdout=sp.PIPE,text=True)
-        time.sleep(.3)
+        sub = sp.Popen(command+['-i','subset','-C','4'],stdout=sp.PIPE,text=True)
+        wait_for('Sending SUBACK to subset')
         sp.run([sys.argv[1],port,'--subset'],check=True,timeout=22)
         received = dict(line.split(' ',1) for line in sub.communicate(timeout=17)[0].splitlines())
         assert set(received)=={'test/telemetry/powerlog','test/telemetry/drives/disk_test2/free_gb','homeassistant/sensor/swift_test/cpu_util/config','homeassistant/sensor/swift_test/disk_test2/config'}
         assert json.loads(received['test/telemetry/powerlog'])=={'cpu_util':13}
         assert json.loads(received['test/telemetry/drives/disk_test2/free_gb'])==200
         print('Verified filtered states and discovery on loopback')
-        sub = sp.Popen(command+['-R','-C',str(n+15)],stdout=sp.PIPE,text=True)
-        time.sleep(.3)
+        sub = sp.Popen(command+['-i','complete','-R','-C',str(n+15)],stdout=sp.PIPE,text=True)
+        wait_for('Sending SUBACK to complete')
         sp.run([sys.argv[1],port],check=True,timeout=22)
         lines = sub.communicate(timeout=17)[0].splitlines()
         messages = {k:json.loads(v) for k,v in (line.split(' ',1) for line in lines)}

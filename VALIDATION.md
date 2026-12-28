@@ -1,6 +1,6 @@
-# Python validation · v0.2.0
+# Archived Python validation · v0.2.0
 
-[Python maintenance guide](PYTHON.md) · [Swift builds and tests](native/Verification.md)
+[Archived Python guide](PYTHON.md) · [Swift builds and tests](native/Verification.md)
 
 The Linux test run used Python 3.12, Paho MQTT 2.1.0 and Mosquitto 2.0.21. Run the full suite with Mosquitto 2.x on PATH and the Python requirements installed.
 
