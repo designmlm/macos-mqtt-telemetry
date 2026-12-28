@@ -13,7 +13,11 @@ struct MenuChecks {
         precondition(Monitor.temperatureKeys(for: sensors) == ["core1_temp", "gpu_temp"])
         precondition(Monitor.temperatureKeys(for: []).isEmpty)
         precondition(m.thermalKeys.contains("processor_power") && Collector.smc.title == "Temps")
+        m.applyLaunchSettings()
         precondition(!m.running && !m.busy && !m.publisher.enabled)
+        precondition(!m.publisher.hasSavedBroker && !m.publisher.publishOnLaunch && !m.monitorOnLaunch)
+        precondition(Publication.metrics["gpu_temp"]?.0 == "Chipset")
+        precondition(Publication.metrics["package_temp"]?.0 == "CPU System Agent")
         precondition(m.periods == [.smc:30,.powerlog:60,.ssd:600])
         for source in Collector.allCases {
             for value in [1,2,37,599,600,601,-1] {
@@ -51,6 +55,21 @@ struct MenuChecks {
         let other = Monitor(defaults:db)
         precondition(other.drives == m.drives && other.periods == m.periods)
         precondition(other.publisher.config.selection == ["cpu_util"] && !other.publisher.enabled)
+        // The only enabled collector is storage, and the broker selects only CPU usage.
+        // No samples in these startup checks can reach a broker.
+        for (monitoring, publishing) in [(true, false), (false, true), (true, true), (false, false)] {
+            m.monitorOnLaunch = monitoring
+            m.publisher.publishOnLaunch = publishing
+            let launched = Monitor(defaults: db)
+            launched.applyLaunchSettings()
+            precondition(launched.running == monitoring && launched.publisher.enabled == publishing)
+            if launched.running { launched.toggle() }
+            launched.publisher.stop()
+        }
+        m.publisher.publishOnLaunch = true
+        broker.host = "localhost"
+        try m.publisher.save(broker, password: "", enabled: false)
+        precondition(!Monitor(defaults: db).publisher.publishOnLaunch)
         for drive in m.drives { m.select(drive,false) }
         precondition(m.drives.isEmpty && m.enabled.isEmpty)
         print("Intervals, one-second polling, pause, offline handling and persisted selection passed for",expected.count,"drives")

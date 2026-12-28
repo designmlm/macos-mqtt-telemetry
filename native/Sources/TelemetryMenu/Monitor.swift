@@ -54,6 +54,13 @@ final class Monitor: ObservableObject {
         if seenSMC.isEmpty { return Publication.thermalKeys }
         return Publication.thermalKeys.filter { seenSMC.contains($0) }
     }
+    @Published var monitorOnLaunch: Bool {
+        didSet { defaults.set(monitorOnLaunch, forKey: "monitor.onLaunch") }
+    }
+    func applyLaunchSettings() {
+        publisher.applyLaunchSettings()
+        if monitorOnLaunch && !running { toggle() }
+    }
     @Published private(set) var running = false
     @Published private(set) var history: [Double] = []
     @Published private var tasks = [Collector:Task<Void,Never>]()
@@ -67,6 +74,7 @@ final class Monitor: ObservableObject {
 
     init(defaults:UserDefaults = .standard) {
         self.defaults = defaults
+        monitorOnLaunch = defaults.bool(forKey: "monitor.onLaunch")
         publisher = PublisherModel(defaults:defaults)
         drives = defaults.data(forKey:"storage.volumes").flatMap { try? JSONDecoder().decode([Drive].self,from:$0) } ?? Drive.initial(Drive.mounted())
         periods = Dictionary(uniqueKeysWithValues:Collector.allCases.map { source in

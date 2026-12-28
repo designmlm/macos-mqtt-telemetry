@@ -72,16 +72,23 @@ struct Publication {
     let topic: String
     let body: Data
     var retained = false
+    static func sensorHint(_ key: String) -> String {
+        switch key {
+        case "gpu_temp": return "TPCD · Intel Platform Controller Hub (chipset)"
+        case "package_temp": return "TCSA · CPU System Agent (memory and I/O control)"
+        default: return metrics[key]?.0 ?? key
+        }
+    }
     static let metrics = catalog(logical: CPUFrequency.logicalCount)
     static func catalog(logical:Int) -> [String:(String,String,String)] {
         var entries: [String: (String,String,String)] = [
         "cpu_util": ("CPU usage","%",""), "cpu_freq": ("Active CPU frequency","MHz","frequency"),
         "cpu_package_temp": ("CPU sensor","°C","temperature"), "core1_temp": ("Core 1","°C","temperature"),
-        "core2_temp": ("Core 2","°C","temperature"), "gpu_temp": ("SMC TPCD","°C","temperature"),
-        "package_temp": ("SMC TCSA","°C","temperature"), "fan_speed": ("Fan speed","rpm",""),
+        "core2_temp": ("Core 2","°C","temperature"), "gpu_temp": ("Chipset","°C","temperature"),
+        "package_temp": ("CPU System Agent","°C","temperature"), "fan_speed": ("Fan speed","rpm",""),
         "processor_power": ("Processor power","W","power")
         ]
-        for i in 3...6 { entries["core\(i)_temp"] = ("SMC TC\(i)C","°C","temperature") }
+        for i in 3...6 { entries["core\(i)_temp"] = ("Core \(i)","°C","temperature") }
         entries["fan2_speed"] = ("Fan 2","rpm","")
         for i in 0..<logical {
             entries[CPUFrequency.key(i)] = ("Logical CPU \(i) frequency","MHz","frequency")

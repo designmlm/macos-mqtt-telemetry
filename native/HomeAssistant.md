@@ -5,7 +5,7 @@
 1. In Home Assistant, go to **Settings → Devices & services**. Open **MQTT**, or add the MQTT integration and configure the broker. Check that discovery is enabled with the default prefix `homeassistant`.
 2. In Mac Telemetry, choose the drives and enable the desired sampling groups. Open **Settings → MQTT connection**. Enter the broker host and port, then choose TLS before entering credentials. Changing the host, port, transport or username clears the password field and turns off publishing in the settings form. Use the broker’s network address when it runs on another machine. Loopback refers to the Mac itself. Use a distinct state prefix for each publisher. **Test connection** checks login without sending telemetry.
 3. In **Readings**, click **None** and select a few values, for example CPU usage and free space for each drive. You can copy the state topics shown here.
-4. Back in **MQTT connection**, turn on **Home Assistant discovery** and **Publish readings this session**. Click **Save & enable** and press **⌘R** on the dashboard. Start monitoring for continuing updates. Enable publishing again after relaunching the app.
+4. Back in **MQTT connection**, turn on **Home Assistant discovery** and **Publish readings this session**. Click **Save & enable** and press **⌘R** on the dashboard. Start monitoring for continuing updates. For automatic publishing on future launches, enable it in **Settings → General**.
 5. In **Settings → Devices & services → MQTT**, open the device list and find **Mac Telemetry (Swift)**. Open its sensors to see their assigned entity IDs. To display them, edit a dashboard, add an Entities card and select the sensors.
 
 ## If readings are missing
@@ -18,7 +18,7 @@ See [Home Assistant’s MQTT discovery documentation](https://www.home-assistant
 
 ## Pause or stop publishing
 
-**Pause** stops scheduled sampling. Manual refreshes, drive selection changes, work in progress and queued retries can still send readings. To disconnect, turn off **Publish readings this session** and save. Discovery records already on the broker remain in place.
+**Pause** stops scheduled sampling. Manual refreshes, drive selection changes, work in progress and queued retries can still send readings. To prevent publishing on future launches, disable automatic MQTT publishing in General. To disconnect now, turn off **Publish readings this session** and save. Discovery records already on the broker remain in place.
 
 ## Topic reference
 

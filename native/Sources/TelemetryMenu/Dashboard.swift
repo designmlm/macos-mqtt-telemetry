@@ -29,7 +29,6 @@ struct Dashboard: View {
     private func metric(_ title: String, _ source: Collector, _ key: String, _ unit: String, _ digits: Int = 0) -> some View {
         HStack(spacing: 5) {
             Text(title).foregroundStyle(.secondary)
-            Spacer(minLength: 4)
             Text(number(source, key, digits)).monospacedDigit().fontWeight(.medium)
             Text(unit).foregroundStyle(.secondary).font(.caption)
         }
@@ -41,13 +40,16 @@ struct Dashboard: View {
             HStack(spacing: 8) {
                 Image(systemName: source.symbol).foregroundStyle(color).frame(width: 18)
                 Text(source.title).font(.headline)
-                if source == .ssd { DrivePicker(monitor:monitor) }
                 Spacer()
                 if let reading {
                     Text(reading.time.formatted(date:.omitted,time:.standard)).font(.caption).foregroundStyle(.secondary)
                         .help(reading.time.formatted(date: .omitted, time: .standard))
                 }
-                IntervalControl(monitor:monitor,source:source)
+                Label(intervalLabel(monitor.periods[source] ?? 0), systemImage: "clock")
+                    .font(.caption.monospacedDigit()).foregroundStyle(color)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(color.opacity(0.09), in: Capsule())
+                    .help("Change refresh intervals in Settings → General")
             }
             if monitor.enabled.contains(source) || (source == .ssd && monitor.drives.isEmpty) {
                 content()
@@ -55,10 +57,8 @@ struct Dashboard: View {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(peach).font(.caption).textSelection(.enabled)
                 }
-            }
-            if source == .powerlog && monitor.enabled.contains(.smc) && monitor.seenSMC.contains("processor_power") {
-                metric("CPU power", .smc, "processor_power", "W", 2)
-                    .help("Updated with the Temps interval.")
+            } else if source == .powerlog && hasPower {
+                power
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 13)
@@ -116,6 +116,26 @@ struct Dashboard: View {
         let cores = count == 1 ? "1 core" : "\(count) cores"
         return "\(cores) · \(CPUFrequency.logicalCount) hardware threads · Each thread averages only its active time."
     }()
+    private func readingBlock(_ title: String, _ value: String, _ unit: String, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.system(size: 19, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text(unit).font(.caption)
+            }.foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8).padding(.vertical, 9)
+        .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+    }
+    private var hasPower: Bool {
+        monitor.enabled.contains(.smc) && monitor.seenSMC.contains("processor_power")
+    }
+    private var power: some View {
+        readingBlock("CPU power", number(.smc, "processor_power", 2), "W", mint)
+            .help("Updated with the Temps interval.")
+    }
     private var cpu: some View {
         section(.powerlog, mint) {
             Text(Self.model).font(.system(size:14,weight:.medium)).foregroundStyle(mint)
@@ -124,14 +144,11 @@ struct Dashboard: View {
                 ChartLine(points: monitor.history).frame(height: 32)
                     .help("CPU usage · last \(monitor.history.count) readings · 0–100%")
             }
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text("Active frequency · 1 s average").font(.system(size: 13, weight: .medium))
-                Spacer()
-                Text(number(.powerlog, "cpu_freq")).font(.system(size: 19, weight: .semibold, design: .rounded))
-                    .monospacedDigit().foregroundStyle(mint)
-                Text("MHz").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                readingBlock("Active frequency · 1 s avg", number(.powerlog, "cpu_freq"), "MHz", mint)
+                    .help("Average over one second, weighted by each logical CPU’s active time.")
+                if hasPower { power }
             }
-            .help("Average over one second, weighted by each logical CPU’s active time.")
             Text(Self.topology)
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,11 +177,13 @@ struct Dashboard: View {
                 Text("Available sensors appear after a successful reading.").font(.caption).foregroundStyle(.secondary)
             } else if keys.isEmpty {
                 Text("No additional temperature sensors detected.").font(.caption).foregroundStyle(.secondary)
-            }
-            LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:10) {
-                ForEach(keys,id:\.self) { key in
-                    if let info = Publication.metrics[key] {
-                        metric(info.0, .smc, key, info.1)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: min(keys.count, 4)), spacing: 8) {
+                    ForEach(keys, id: \.self) { key in
+                        if let info = Publication.metrics[key] {
+                            readingBlock(info.0, number(.smc, key), info.1, peach)
+                                .help(Publication.sensorHint(key))
+                        }
                     }
                 }
             }
@@ -194,12 +213,11 @@ struct Dashboard: View {
             thermal
             section(.ssd, blue) {
                 if monitor.drives.isEmpty {
-                    Text("Select a drive to monitor its available space.").foregroundStyle(.secondary).font(.callout)
+                    Text("Choose drives in Settings → General.").foregroundStyle(.secondary).font(.callout)
                 }
                 ForEach(monitor.drives) { drive in
                     HStack {
                         Text(drive.name).lineLimit(1).help(drive.path)
-                        Spacer()
                         if let reading = monitor.readings[.ssd], reading.values[drive.key] == nil {
                             Text("Unavailable").font(.caption).foregroundStyle(peach)
                         } else {
@@ -211,7 +229,7 @@ struct Dashboard: View {
             }
             HStack {
                 if monitor.enabled.isEmpty {
-                    Text("Select a polling interval to enable a sensor.")
+                    Text("Enable sensors in Settings → General.")
                 } else if monitor.readings.isEmpty {
                     Text("Refresh once with ⌘R or start automatic readings.")
                 } else {

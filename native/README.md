@@ -1,19 +1,21 @@
-# Mac Telemetry 0.5.3
+# Mac Telemetry 0.5.4
 
-Open **Mac Telemetry 0.5.3.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. It starts with MQTT publishing off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+Open **Mac Telemetry 0.5.4.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
 
-[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.3) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
+[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.4) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
 
 ## Settings
 
-Click the top-right gear or press **⌘,**. In **General**, set refresh intervals, select drives or enable **Open on startup** to launch the app at login. General changes apply immediately. If macOS requests approval, follow the link to Login Items. Monitoring and MQTT publishing remain off at launch.
+Click the top-right gear or press **⌘,**. In **General**, set refresh intervals, select drives or enable **Open on startup** to launch the app at login. General changes apply immediately. If macOS requests approval, follow the link to Login Items.
+
+**Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. Enable all three switches for unattended operation after login. With only MQTT enabled, manual refreshes can still publish.
 
 CPU power appears in **CPU activity** when available. It updates with **Temps**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
 
 ## Monitor this Mac
 
-1. Open **Choose drives…** and check any combination of mounted local volumes. Each row reports available space in decimal GB. APFS volumes can share free space, so avoid adding the values together. The picker can also show mounted disk images. Network shares are excluded.
-2. Click the interval next to CPU activity, Temps or Drives. Use a preset or enter any whole number from 1 to 600 seconds and click **Apply**. Each group can be turned off independently. All selected drives share the Drives interval. These choices persist between launches.
+1. Open **Settings → General → Choose drives…** and check any combination of mounted local volumes. Each row reports available space in decimal GB. APFS volumes can share free space, so avoid adding the values together. The picker can also show mounted disk images. Network shares are excluded.
+2. In General, click the interval next to CPU activity, Temps or Drives. Use a preset or enter any whole number from 1 to 600 seconds and click **Apply**. Each group can be turned off independently. All selected drives share the Drives interval. These choices persist between launches.
 3. Press **⌘R** for one sample or click **Start monitoring** for automatic updates. A CPU measurement takes about one second, so the fastest interval is approximate. Each group runs independently and skips overlapping work. Frequent updates increase CPU and network use.
 4. The CPU name includes the rated speed when available. The live MHz values average active time over a one-second sample. Threads sharing a physical core may be active at different times. A dash means no reading was available. Native counters and SMC sensors depend on the Mac and OS version.
 
@@ -23,11 +25,11 @@ The app matches volumes by UUID when available, falling back to the mount path. 
 
 Open **Settings → Readings**. Use **None** to start with an empty selection, then check individual values or drives. **All** selects the current list. Save to persist the selection. Local monitoring continues independently. After saving a selection, check new drives here before publishing them.
 
-Open **Settings → Entity setup** for the in-app walkthrough or follow the [Home Assistant guide](HomeAssistant.md). Publishing is opt-in each session. The standalone command-line sampler keeps its single-drive default and does not read dashboard preferences.
+Open **Settings → Entity setup** for the in-app walkthrough or follow the [Home Assistant guide](HomeAssistant.md). Publishing is optional. The standalone command-line sampler keeps its single-drive default and does not read dashboard preferences.
 
 ## What persists
 
-Drive selections, intervals, broker settings and the saved list of published readings persist locally. The MQTT password is stored in macOS Keychain. Publishing must be enabled for each session. Closing the window keeps the app in the menu bar. Click the waveform icon to reopen it. Quit ends the process. The app installs no background service.
+Drive selections, intervals, broker settings and the saved list of published readings persist locally. The MQTT password is stored in macOS Keychain. Closing the window keeps the app in the menu bar. Click the waveform icon to reopen it. Quit ends the process. The app installs no background service.
 
 ## Command-line tools
 
@@ -43,4 +45,4 @@ The sampler writes JSON records for CPU activity, SMC readings and a single defa
 
 ## Interpreting sensors
 
-Refresh once before choosing MQTT sensors to narrow the list to detected SMC readings. TPCD and TCSA are hardware sensor codes. Existing MQTT keys `gpu_temp` and `package_temp` are preserved for compatibility. Confirm the sensor location on your model before relying on these in automations.
+Refresh once before choosing MQTT sensors to narrow the list to detected SMC readings. The [Intel Mac sensor catalog](https://github.com/acidanthera/VirtualSMC/blob/master/Docs/iStat.txt) identifies TPCD as the chipset (Platform Controller Hub) and TCSA as the CPU System Agent. Hover over the readings for the hardware codes. Existing MQTT keys `gpu_temp` and `package_temp` are preserved for compatibility. Confirm the sensor location on your model before relying on these in automations.

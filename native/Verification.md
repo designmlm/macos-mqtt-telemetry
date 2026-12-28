@@ -9,10 +9,10 @@ cd native
 swift build
 ./build-app.sh
 ./build-report.sh
-open "Mac Telemetry 0.5.3.app"
+open "Mac Telemetry 0.5.4.app"
 ```
 
-Swift Package Manager checks the package targets. The shell scripts produce the app bundle, `MacTelemetry` sampler and `CompatibilityReport` helper. The app reads available SMC sensors and uses the private IOReport interface for frequency. No third-party monitoring driver is bundled. Launching the app leaves MQTT publishing disabled.
+Swift Package Manager checks the package targets. The shell scripts produce the app bundle, `MacTelemetry` sampler and `CompatibilityReport` helper. The app reads available SMC sensors and uses the private IOReport interface for frequency. No third-party monitoring driver is bundled. MQTT publishing defaults to off unless enabled for launch in General.
 
 ## Run the same checks as GitHub
 

@@ -9,6 +9,10 @@ final class PublisherModel: ObservableObject {
     @Published private(set) var sending = false
     @Published private(set) var lastSent: Date?
     @Published private(set) var issue: String?
+    @Published var publishOnLaunch: Bool {
+        didSet { defaults.set(publishOnLaunch, forKey: "mqtt.onLaunch") }
+    }
+    @Published private(set) var hasSavedBroker: Bool
     private var password = ""
     private let defaults: UserDefaults
     private let device: String
@@ -26,7 +30,10 @@ final class PublisherModel: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        config = defaults.data(forKey:"mqtt.broker").flatMap { try? JSONDecoder().decode(Broker.self,from:$0) } ?? Broker()
+        let saved = defaults.data(forKey:"mqtt.broker").flatMap { try? JSONDecoder().decode(Broker.self,from:$0) }
+        config = saved ?? Broker()
+        hasSavedBroker = saved != nil
+        publishOnLaunch = saved != nil && defaults.bool(forKey: "mqtt.onLaunch")
         device = defaults.string(forKey:"mqtt.device") ?? "mac_swift_" + UUID().uuidString.prefix(8).lowercased()
     }
     var status: String {
@@ -39,6 +46,17 @@ final class PublisherModel: ObservableObject {
         if config.username.isEmpty { return "" }
         return try Vault.read(config.account)
     }
+    func applyLaunchSettings() {
+        guard publishOnLaunch && hasSavedBroker else { return }
+        do {
+            let secret = try savedPassword()
+            try config.validate(secret)
+            password = secret
+            enabled = true
+        } catch {
+            issue = "MQTT did not start. " + error.localizedDescription
+        }
+    }
     func save(_ broker: Broker, password: String, enabled: Bool) throws {
         try broker.validate(password)
         let data = try JSONEncoder().encode(broker)
@@ -46,6 +64,8 @@ final class PublisherModel: ObservableObject {
         stop()
         defaults.set(data,forKey:"mqtt.broker")
         defaults.set(device,forKey:"mqtt.device")
+        if config.account != broker.account { publishOnLaunch = false }
+        hasSavedBroker = true
         config = broker
         self.password = enabled ? password : ""
         self.enabled = enabled

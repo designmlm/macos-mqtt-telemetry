@@ -1,24 +1,25 @@
 import SwiftUI
 import TelemetryCore
 
+func intervalLabel(_ n:Int) -> String {
+    if n == 0 { return "Off" }
+    return n % 60 == 0 ? "\(n/60) min" : "\(n) sec"
+}
+
 struct IntervalControl: View {
     @ObservedObject var monitor: Monitor
     let source: Collector
     @State private var open = false
 
     var seconds:Int { monitor.periods[source] ?? 0 }
-    func label(_ n:Int) -> String {
-        if n == 0 { return "Off" }
-        return n % 60 == 0 ? "\(n/60) min" : "\(n) sec"
-    }
     func choose(_ n:Int) { monitor.setPeriod(source,n); open = false }
     var body: some View {
         Button {
             open = true
         } label: {
-            HStack { Text(label(seconds)).monospacedDigit(); Spacer(); Image(systemName:"chevron.up.chevron.down").font(.caption2) }
+            HStack { Text(intervalLabel(seconds)).monospacedDigit(); Spacer(); Image(systemName:"chevron.up.chevron.down").font(.caption2) }
                 .frame(width:74)
-        }.controlSize(.small).accessibilityLabel(source.title+" interval, "+label(seconds))
+        }.controlSize(.small).accessibilityLabel(source.title+" interval, "+intervalLabel(seconds))
         .sheet(isPresented:$open) {
             IntervalDialog(source:source, seconds:seconds, open:$open, choose:choose)
         }
@@ -31,16 +32,12 @@ private struct IntervalDialog: View {
     @Binding var open: Bool
     let choose: (Int) -> Void
     @State private var input = ""
-    func label(_ n:Int) -> String {
-        if n == 0 { return "Off" }
-        return n % 60 == 0 ? "\(n/60) min" : "\(n) sec"
-    }
     var body: some View {
             VStack(alignment:.leading,spacing:12) {
                 Text(source.title + " refresh").font(.headline)
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:4),spacing:6) {
                     ForEach(source.intervals,id:\.self) { n in
-                        Button { choose(n) } label: { Text(label(n)).frame(maxWidth:.infinity) }
+                        Button { choose(n) } label: { Text(intervalLabel(n)).frame(maxWidth:.infinity) }
                             .controlSize(.small).foregroundStyle(n == seconds ? Color.mint : Color.primary)
                     }
                 }

@@ -74,6 +74,10 @@ struct SettingsScreen: View {
                 TextField("Host or IP address",text:$draft.host)
                 TextField("Port",text:$draft.port).frame(width:70)
             }
+            if publisher.publishOnLaunch && draft.account != publisher.config.account {
+                Text("Saving a different broker account turns off automatic MQTT publishing.")
+                    .font(.caption).foregroundStyle(.orange)
+            }
             field("Transport") {
                 Toggle("Use TLS",isOn:$draft.tls).toggleStyle(.switch).controlSize(.small)
                     .onChange(of:draft.tls) { _, value in
@@ -101,7 +105,7 @@ struct SettingsScreen: View {
             }
             Divider()
             Toggle("Publish readings this session",isOn:$publishing).toggleStyle(.switch).controlSize(.small)
-            Text("After saving, automatic and manual readings publish at QoS 1. Publishing resets to off at launch.")
+            Text("After saving, automatic and manual readings publish at QoS 1. Set launch behavior in General.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -125,7 +129,7 @@ struct SettingsScreen: View {
             LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],alignment:.leading,spacing:8) {
                 ForEach(keys,id:\.self) { key in
                     Toggle(Publication.metrics[key]?.0 ?? key,isOn:selection(key))
-                        .help("JSON key · " + key)
+                        .help(Publication.sensorHint(key) + " · JSON key " + key)
                 }
             }
         }.padding(12).background(.white.opacity(0.055),in:RoundedRectangle(cornerRadius:12))
@@ -147,7 +151,7 @@ struct SettingsScreen: View {
             group("Thermals & fan",keys:monitor.thermalKeys,suffix:"smc_data")
             VStack(alignment:.leading,spacing:9) {
                 Text("Drive space").font(.headline)
-                if monitor.drives.isEmpty { Text("Select drives on the dashboard first.").foregroundStyle(.secondary) }
+                if monitor.drives.isEmpty { Text("Choose drives in General first.").foregroundStyle(.secondary) }
                 ForEach(monitor.drives) { drive in
                     HStack {
                         Toggle(drive.name+" free",isOn:selection(drive.key))
@@ -176,7 +180,7 @@ struct SettingsScreen: View {
             Text("Create Home Assistant entities").font(.title3.bold())
             step("1","Connect Home Assistant","Under Settings → Devices & services, add or open MQTT. Connect it to your broker. Enable discovery with the default homeassistant prefix.")
             step("2","Connect this Mac","On MQTT connection, use the same broker with an account allowed to publish. Use the broker’s LAN address when it runs on another machine. Test connection checks login only.")
-            step("3","Choose the readings","Select the volumes on the dashboard and the values in Readings. Keep their collection intervals enabled.")
+            step("3","Choose the readings","Select the volumes in General and the values in Readings. Keep their collection intervals enabled.")
             step("4","Publish once","On MQTT connection, enable Home Assistant discovery and Publish readings this session. Click Save & enable, then Refresh on the dashboard.")
             step("5","Find your entities","In Settings → Devices & services → MQTT, open Mac Telemetry (Swift). Add its entities to a dashboard. Start monitoring for ongoing updates.")
             Divider()
@@ -198,7 +202,7 @@ struct SettingsScreen: View {
                 Text("Readings").tag(Page.readings)
                 Text("Entity setup").tag(Page.guide)
             }.labelsHidden().pickerStyle(.segmented).disabled(testing)
-            if page == .general { GeneralSettings(monitor: monitor) }
+            if page == .general { GeneralSettings(publisher: publisher, monitor: monitor) }
             else if page == .readings { readings }
             else if page == .guide { guide }
             else {
@@ -249,6 +253,7 @@ struct SettingsScreen: View {
 }
 
 private struct GeneralSettings: View {
+    @ObservedObject var publisher: PublisherModel
     @ObservedObject var monitor: Monitor
     @State private var status = SMAppService.mainApp.status
     @State private var failure: String?
@@ -270,13 +275,25 @@ private struct GeneralSettings: View {
                 get: { status == .enabled || status == .requiresApproval },
                 set: setStartup
             )).toggleStyle(.switch).controlSize(.small)
-            Text("Open Mac Telemetry when you log in. Monitoring and MQTT publishing start off.")
+            Text("Open Mac Telemetry when you log in to this Mac.")
                 .font(.caption).foregroundStyle(.secondary)
             if let failure { Text(failure).foregroundStyle(.orange) }
             if status == .requiresApproval {
                 Button("Allow Mac Telemetry in Login Items…") {
                     SMAppService.openSystemSettingsLoginItems()
                 }
+            }
+            Divider()
+            Text("When the app opens").font(.headline)
+            Toggle("Start monitoring automatically", isOn: $monitor.monitorOnLaunch)
+            Toggle("Enable MQTT publishing automatically", isOn: $publisher.publishOnLaunch)
+                .disabled(!publisher.hasSavedBroker)
+            if !publisher.hasSavedBroker {
+                Text("Save a connection in MQTT connection to enable automatic publishing.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text("Applies at login and manual launch. MQTT sends selected readings to " + publisher.config.host + " on automatic and manual refreshes.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Divider()
             Text("Refresh intervals").font(.headline)

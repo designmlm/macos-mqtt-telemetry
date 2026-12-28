@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.4 — Clearer readings and automatic startup
+
+- Pair CPU frequency and power side by side. Give each temperature its own labeled value.
+- Show TPCD as Chipset and TCSA as CPU System Agent. Keep the hardware codes in tooltips and preserve MQTT keys and entity IDs.
+- Display read-only intervals on the dashboard. Change intervals and choose drives in Settings → General.
+- Add independent options to start monitoring and enable MQTT publishing on launch. Both default to off. Save a broker first. Changing broker accounts disables automatic publishing.
+
 ## v0.5.3 — Dashboard and startup settings
 
 - Show CPU power in CPU activity and keep both fan readings in the fan tile. The Temps card shows only temperatures.
