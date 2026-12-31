@@ -188,6 +188,12 @@ struct Dashboard: View {
     }
     private var thermal: some View {
         section(.smc, peach) {
+            if !monitor.seenSMC.isDisjoint(with: ["battery_pct", "charge_target_pct"]) {
+                HStack(spacing: 20) {
+                    metric("Battery level", .smc, "battery_pct", "%")
+                    metric("Charging target", .smc, "charge_target_pct", "%")
+                }.help("Internal battery charge and the current firmware charge limit.")
+            }
             let keys = Monitor.temperatureKeys(for: monitor.seenSMC)
             if monitor.seenSMC.isEmpty {
                 Text("Available sensors appear after a successful reading.").font(.caption).foregroundStyle(.secondary)

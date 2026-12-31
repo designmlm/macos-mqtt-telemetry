@@ -91,6 +91,8 @@ struct Publication {
         "cpu_base_pct": ("CPU frequency vs base","%",""),
         "core_peak_c": ("Hottest core","°C","temperature"),
         "core_mean_c": ("Average core temperature","°C","temperature"),
+        "battery_pct": ("Battery level","%","battery"),
+        "charge_target_pct": ("Charging target","%",""),
         "fan_pct": ("Fan speed vs maximum","%",""),
         "fan2_pct": ("Fan 2 speed vs maximum","%",""),
         "processor_power": ("Processor power","W","power")
@@ -103,7 +105,7 @@ struct Publication {
         return entries
     }
     static let cpuKeys = ["cpu_util","cpu_freq","thread_low_mhz","thread_high_mhz","cpu_base_pct"] + (0..<CPUFrequency.logicalCount).map(CPUFrequency.key)
-    static let thermalKeys = ["cpu_package_temp","core1_temp","core2_temp","gpu_temp","package_temp","fan_speed","processor_power","core3_temp","core4_temp","core5_temp","core6_temp","fan2_speed","core_peak_c","core_mean_c","fan_pct","fan2_pct"]
+    static let thermalKeys = ["cpu_package_temp","core1_temp","core2_temp","gpu_temp","package_temp","fan_speed","processor_power","core3_temp","core4_temp","core5_temp","core6_temp","fan2_speed","core_peak_c","core_mean_c","fan_pct","fan2_pct","battery_pct","charge_target_pct"]
     static func suffix(for drive:Drive) -> String {
         drive.path == "/Volumes/External SSD" ? "external_ssd_free_gb" : "drives/" + drive.key + "/free_gb"
     }

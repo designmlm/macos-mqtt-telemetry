@@ -1,4 +1,5 @@
 import Foundation
+import IOKit.ps
 import TelemetryCore
 
 @main
@@ -15,6 +16,14 @@ struct Checks {
         precondition((try? SMC.decode("sp78", [0])) == nil)
         precondition((try? SMC.decode("flt ", [0, 0, 0x80, 0x7f])) == nil)
         precondition((try? SMC.decode("bad!", [1,2])) == nil)
+        func level(_ current: Int, _ max: Int, _ type: String = kIOPSInternalBatteryType) -> Double? {
+            Battery.level([kIOPSTypeKey: type, kIOPSCurrentCapacityKey: current, kIOPSMaxCapacityKey: max])
+        }
+        check(level(0, 100), 0)
+        check(level(2, 3), 67)
+        check(level(100, 100), 100)
+        precondition(level(1, 0) == nil && level(-1, 100) == nil && level(101, 100) == nil)
+        precondition(level(50, 100, "UPS") == nil)
         let old = Ticks(busy: 4, idle: 5)
         check(Ticks(busy: 5, idle: 8).utilization(since: old), 25)
         precondition(old.utilization(since: old) == nil)

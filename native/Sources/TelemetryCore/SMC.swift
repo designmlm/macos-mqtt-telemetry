@@ -73,13 +73,19 @@ package enum SMC {
             }
             return output
         }
-        let result = collect { key in
+        var result = collect { key in
             let info = try read(key)
             let n = info.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 28, as: UInt32.self) }
             guard n == 2 || n == 4 else { throw Failure("Unexpected size for \(key)") }
             let type = String(decoding: info[32..<36].reversed(), as: UTF8.self)
             let raw = try read(key, size: n)
             return try decode(type, Array(raw[48..<(48+Int(n))]))
+        }
+        if let info = try? read("BCLM"),
+           info[28..<32].elementsEqual([1, 0, 0, 0]),
+           String(decoding: info[32..<36].reversed(), as: UTF8.self) == "ui8 ",
+           let raw = try? read("BCLM", size: 1), (1...100).contains(raw[48]) {
+            result["charge_target_pct"] = Double(raw[48])
         }
         guard !result.isEmpty else { throw Failure("No supported SMC readings available.") }
         return result

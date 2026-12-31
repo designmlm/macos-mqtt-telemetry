@@ -6,7 +6,7 @@ extension Collector {
     var title: String {
         switch self {
         case .powerlog: return "CPU activity"
-        case .smc: return "Temps"
+        case .smc: return "Temps & battery"
         case .ssd: return "Drives"
         }
     }

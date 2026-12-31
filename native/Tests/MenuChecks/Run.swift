@@ -26,7 +26,7 @@ struct MenuChecks {
         let sensors: Set<String> = ["processor_power", "cpu_package_temp", "fan_speed", "fan2_speed", "core1_temp", "gpu_temp"]
         precondition(Monitor.temperatureKeys(for: sensors) == ["core1_temp", "gpu_temp"])
         precondition(Monitor.temperatureKeys(for: []).isEmpty)
-        precondition(m.thermalKeys.contains("processor_power") && Collector.smc.title == "Temps")
+        precondition(m.thermalKeys.contains("processor_power") && m.thermalKeys.contains("battery_pct") && m.thermalKeys.contains("charge_target_pct") && Collector.smc.title == "Temps & battery")
         m.applyLaunchSettings()
         precondition(!m.running && !m.busy && !m.publisher.enabled)
         precondition(!m.publisher.hasSavedBroker && !m.publisher.publishOnLaunch && !m.monitorOnLaunch)

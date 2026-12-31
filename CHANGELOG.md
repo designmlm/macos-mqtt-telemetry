@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.7 — Battery level and charging target
+
+- See the internal battery level and the active firmware charging target in **Temps & battery**. Mac Telemetry reads both values without changing how the Mac charges.
+- Publish either percentage independently from **Settings → Readings**. If you saved a custom selection, select the new readings to include them.
+- MQTT sends `battery_pct` and `charge_target_pct` in the existing `smc_data` JSON. Unsupported readings are omitted. The target requires a readable Intel SMC BCLM register.
+
 ## v0.5.6 — CPU, temperature and fan insights
 
 - Compare the lowest and highest active thread averages for the same one-second sample. Each thread excludes time spent idle.

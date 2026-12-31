@@ -11,7 +11,7 @@
 ## If readings are missing
 
 - Only selected readings with valid samples are advertised. Check the local dashboard, selected drives and collection intervals. Wait for another sample if the first state was sent before Home Assistant subscribed.
-- The broker must allow the Mac to publish its state topics and discovery records under `homeassistant/sensor/<device>/+/config` and allow Home Assistant to read them. In Home Assistant’s MQTT configuration, listen to `mac/monitor/swift/#` if using the default state prefix. CPU usage appears as `cpu_util` in the JSON at `mac/monitor/swift/powerlog`. Thermal and fan readings use `smc_data`. Each drive sends a number in GB to its own topic shown in Readings.
+- The broker must allow the Mac to publish its state topics and discovery records under `homeassistant/sensor/<device>/+/config` and allow Home Assistant to read them. In Home Assistant’s MQTT configuration, listen to `mac/monitor/swift/#` if using the default state prefix. CPU usage appears as `cpu_util` in the JSON at `mac/monitor/swift/powerlog`. Thermal, fan and battery readings use `smc_data`. Each drive sends a number in GB to its own topic shown in Readings.
 - Discovery messages are retained. Live states are not retained. Unchecking a value stops future publication without deleting old discovery records. Existing entities may remain listed or become unavailable. Disable unwanted entities in Home Assistant. The sensor expiry is three sampling intervals with a 15-second minimum.
 
 See [Home Assistant’s MQTT discovery documentation](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery).
@@ -31,7 +31,7 @@ The default state prefix is `mac/monitor/swift`. Set a unique prefix on each Mac
 | Suffix under the state prefix | Payload |
 | --- | --- |
 | `powerlog` | JSON with selected `cpu_util` (%), `cpu_freq` (MHz) and `logical_N_mhz` values. The topic retains its historical name. |
-| `smc_data` | JSON with available temperatures (°C), fan speeds (RPM) and processor power (W) |
+| `smc_data` | JSON with available temperatures (°C), fan speeds (RPM), processor power (W), battery level (`battery_pct`) and charging target (`charge_target_pct`), both in percent |
 | `external_ssd_free_gb` | Numeric GB for the legacy mount path `/Volumes/External SSD` |
 | `drives/disk_<id>/free_gb` | Numeric GB for each other selected volume |
 

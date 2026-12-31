@@ -4,13 +4,13 @@ Monitor CPU activity, temperatures, fan speed and drive space from your Mac’s 
 
 **Intel preview · macOS 14 or later.** Designed for 8th-generation Intel Core Macs. Sampled on a 2018 MacBook Air. Check the [model list](native/Compatibility.md) before downloading. Apple silicon is outside the current target.
 
-[Download v0.5.6 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.6/Mac-Telemetry-v0.5.6-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.6) · [Build from source](native/Verification.md)
+[Download v0.5.7 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.7/Mac-Telemetry-v0.5.7-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.7) · [Build from source](native/Verification.md)
 
 This preview is ad hoc signed and has not been notarized. macOS may block it.
 
 <img src="docs/dashboard.png" width="556" alt="Mac Telemetry dashboard showing CPU activity, temperatures, fan speed and drive space">
 
-The CPU panel shows active thread averages, their range and the CPU frequency relative to its base clock. Temps shows the current hottest core and core average. Fan percentages use the hardware maximum when available.
+The CPU panel shows active thread averages, their range and the CPU frequency relative to its base clock. Temps & battery shows the current hottest core and core average. Fan percentages use the hardware maximum when available.
 
 ## Get your first reading
 
@@ -22,7 +22,7 @@ The CPU panel shows active thread averages, their range and the CPU frequency re
 | Group | Readings | Default interval |
 | --- | --- | --- |
 | CPU activity | Usage, active frequency and per-thread averages | 60 seconds |
-| Temps | Available temperature, fan and power sensors | 30 seconds |
+| Temps & battery | Temperature, fan, power and battery readings | 30 seconds |
 | Drives | Available GB for each selected local volume | 10 minutes |
 
 Set each group to **Off** or any whole number of seconds from 1 to 600. Measurements are read-only. The app never changes fan speeds or power settings.
@@ -39,7 +39,9 @@ Click the top-right gear or press **⌘,**. In **General**, set refresh interval
 
 **Start monitoring automatically** and **Enable MQTT publishing automatically** apply on each launch, including login. Both default to off. Save an MQTT connection before enabling automatic publishing. Changing broker accounts disables that option. For unattended publishing, enable Open on startup, automatic monitoring and automatic MQTT publishing. With only MQTT enabled, manual refreshes can still publish.
 
-CPU power appears in **CPU activity** when available. It updates with **Temps**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
+The battery level comes from macOS. The charging target shows the active Intel SMC limit (BCLM) when available. Both are read-only. For a saved custom MQTT selection, enable each in **Settings → Readings**.
+
+CPU power appears in **CPU activity** when available. It updates with **Temps & battery**, along with the fan speed tile. MQTT still sends these sensors under `smc_data`.
 
 ## Compatibility
 

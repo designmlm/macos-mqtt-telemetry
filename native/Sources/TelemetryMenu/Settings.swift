@@ -148,7 +148,7 @@ struct SettingsScreen: View {
             if monitor.seenSMC.isEmpty {
                 Text("Possible sensors shown. Refresh the dashboard to detect available sensors.").font(.caption)
             }
-            group("Thermals & fan",keys:monitor.thermalKeys,suffix:"smc_data")
+            group("Thermals, fan & battery",keys:monitor.thermalKeys,suffix:"smc_data")
             VStack(alignment:.leading,spacing:9) {
                 Text("Drive space").font(.headline)
                 if monitor.drives.isEmpty { Text("Choose drives in General first.").foregroundStyle(.secondary) }

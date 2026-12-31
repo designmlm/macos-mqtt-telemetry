@@ -1,4 +1,26 @@
 import Foundation
+import IOKit.ps
+
+package enum Battery {
+    package static func level(_ info: [String: Any]) -> Double? {
+        guard info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+              info[kIOPSIsPresentKey] as? Bool != false,
+              let current = info[kIOPSCurrentCapacityKey] as? Int,
+              let maximum = info[kIOPSMaxCapacityKey] as? Int,
+              maximum > 0, (0...maximum).contains(current) else { return nil }
+        return (100 * Double(current) / Double(maximum)).rounded()
+    }
+
+    static func sample() -> Double? {
+        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in sources {
+            if let info = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
+               let value = level(info) { return value }
+        }
+        return nil
+    }
+}
 
 public enum Collector: String, CaseIterable {
     case powerlog, smc, ssd
@@ -20,7 +42,12 @@ public enum Collector: String, CaseIterable {
         var record: [String: Any] = ["collector": rawValue]
         do {
             switch self {
-            case .smc: record["sample"] = try SMC.sample()
+            case .smc:
+                var values = [String: Double]()
+                do { values = try SMC.sample() }
+                catch { record["error"] = String(describing: error) }
+                values["battery_pct"] = Battery.sample()
+                if !values.isEmpty { record["sample"] = values }
             case .ssd:
                 let mounts = Drive.mounted()
                 let values = Drive.freeSpace(Drive.initial(mounts), mounted: mounts)

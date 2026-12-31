@@ -30,7 +30,7 @@ final class TelemetryApp: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = bar
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "Mac Telemetry")
-        item.button?.toolTip = "Mac Telemetry · 0.5.6"
+        item.button?.toolTip = "Mac Telemetry · 0.5.7"
         item.button?.target = self
         item.button?.action = #selector(toggleWindow)
         let content = NSHostingView(rootView: ScrollView(.vertical) {
@@ -40,7 +40,7 @@ final class TelemetryApp: NSObject, NSApplicationDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 556, height: min(742, (NSScreen.main?.visibleFrame.height ?? 730) - 48)),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.contentView = content
-        window.title = "Mac Telemetry · 0.5.6"
+        window.title = "Mac Telemetry · 0.5.7"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
