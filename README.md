@@ -4,7 +4,7 @@ Monitor CPU activity, temperatures, fan speed and drive space from your Mac’s 
 
 **Intel preview · macOS 14 or later.** Designed for 8th-generation Intel Core Macs. Sampled on a 2018 MacBook Air. Check the [model list](native/Compatibility.md) before downloading. Apple silicon is outside the current target.
 
-[Download v0.5.7 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.7/Mac-Telemetry-v0.5.7-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.7) · [Build from source](native/Verification.md)
+[Download v0.5.8 for Intel](https://github.com/designmlm/macos-mqtt-telemetry/releases/download/v0.5.8/Mac-Telemetry-v0.5.8-Intel.zip) · [Checksums](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.8) · [Build from source](native/Verification.md)
 
 This preview is ad hoc signed and has not been notarized. macOS may block it.
 
@@ -27,11 +27,11 @@ The CPU panel shows active thread averages, their range and the CPU frequency re
 
 Set each group to **Off** or any whole number of seconds from 1 to 600. Measurements are read-only. The app never changes fan speeds or power settings.
 
-Close the window to keep monitoring in the menu bar. Click the waveform icon to reopen it.
+Close the window to keep monitoring in the menu bar. Choose **Open Mac Telemetry** from the waveform menu to reopen it.
 
 ## Settings
 
-In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to open the dashboard.
+In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to see readings and MQTT status, refresh now or choose **Open Mac Telemetry**. With the window active, choose **Mac Telemetry → About Mac Telemetry** to check the version.
 
 Hover over a dashboard chart for the low and high of up to 30 recent readings. CPU usage uses a 0–100% scale. Temperature and fan charts adapt to the sampled range. Dual-fan Macs show both speeds instead. Starting monitoring or waking during monitoring starts a fresh series.
 

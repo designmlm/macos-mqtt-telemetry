@@ -1,4 +1,4 @@
-# Intel compatibility · 0.5.7
+# Intel compatibility · 0.5.8
 
 This release targets Macs with 8th-generation Intel Core processors running macOS 14 or newer. The test baseline is macOS 14.8.9 on MacBookAir8,1. The target excludes other processor generations sold in the same year, including Xeon models. No model whitelist restricts the app.
 

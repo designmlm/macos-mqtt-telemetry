@@ -4,7 +4,7 @@ import Combine
 
 @main
 @MainActor
-final class TelemetryApp: NSObject, NSApplicationDelegate {
+final class TelemetryApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let monitor = Monitor()
     private var item: NSStatusItem!
     private var window: NSWindow!
@@ -21,6 +21,15 @@ final class TelemetryApp: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let bar = NSMenu()
+        let appMenu = NSMenu(title: "Mac Telemetry")
+        bar.addItem(withTitle: appMenu.title, action: nil, keyEquivalent: "").submenu = appMenu
+        appMenu.addItem(withTitle: "About Mac Telemetry", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "").target = NSApp
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Hide Mac Telemetry", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h").target = NSApp
+        appMenu.addItem(withTitle: "Quit Mac Telemetry", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        let file = NSMenu(title: "File")
+        bar.addItem(withTitle: file.title, action: nil, keyEquivalent: "").submenu = file
+        file.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let edit = NSMenu(title: "Edit")
         let top = bar.addItem(withTitle: "Edit", action: nil, keyEquivalent: "")
         top.submenu = edit
@@ -30,17 +39,29 @@ final class TelemetryApp: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = bar
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "Mac Telemetry")
-        item.button?.toolTip = "Mac Telemetry · 0.5.7"
-        item.button?.target = self
-        item.button?.action = #selector(toggleWindow)
+        let menu = NSMenu(title: "Mac Telemetry")
+        menu.delegate = self
+        menu.autoenablesItems = false
+        menu.addItem(NSMenuItem())
+        menu.addItem(.separator())
+        let open = menu.addItem(withTitle: "Open Mac Telemetry", action: #selector(show), keyEquivalent: "")
+        open.target = self
+        open.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
+        let refresh = menu.addItem(withTitle: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "")
+        refresh.target = self
+        refresh.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Mac Telemetry", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
+        item.menu = menu
         let content = NSHostingView(rootView: ScrollView(.vertical) {
             TelemetryRoot(monitor: monitor, publisher: monitor.publisher)
         }.background(Color(red: 0.075, green: 0.088, blue: 0.11)))
         content.sizingOptions = []
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 556, height: min(742, (NSScreen.main?.visibleFrame.height ?? 730) - 48)),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.delegate = self
         window.contentView = content
-        window.title = "Mac Telemetry · 0.5.7"
+        window.title = "Mac Telemetry · 0.5.8"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
@@ -88,11 +109,30 @@ final class TelemetryApp: NSObject, NSApplicationDelegate {
         show()
         return true
     }
-    private func show() {
-        NSApp.activate(ignoringOtherApps: true)
+    func menuWillOpen(_ menu: NSMenu) {
+        let host = NSHostingView(rootView: ReadingsMenu(monitor: monitor, publisher: monitor.publisher))
+        host.setFrameSize(host.fittingSize)
+        menu.items.first?.view = host
+        menu.items.first { $0.action == #selector(refreshNow) }?.isEnabled = !monitor.busy && !monitor.enabled.isEmpty
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menu.items.first?.view = nil
+    }
+
+    @objc private func refreshNow() { monitor.refresh() }
+
+    @objc private func show() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
-    @objc private func toggleWindow() {
-        if window.isKeyWindow { window.orderOut(nil) } else { show() }
+
+    func windowWillClose(_ notification: Notification) {
+        // Wait until AppKit has finished dismissing the window.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.window.isVisible else { return }
+            NSApp.setActivationPolicy(.accessory)
+        }
     }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.8 — Live readings in the menu bar
+
+- Click the menu bar icon to check CPU activity, temperature, power, fan speed, battery level, charging target, drive space and MQTT status. The menu uses the dashboard’s existing samples.
+- Choose **Refresh Now** to take a sample or **Open Mac Telemetry** to show the main window.
+- With the main window active, choose **Mac Telemetry → About Mac Telemetry** to check the version. Close the window with ⌘W to keep monitoring in the menu bar.
+
 ## v0.5.7 — Battery level and charging target
 
 - See the internal battery level and the active firmware charging target in **Temps & battery**. Mac Telemetry reads both values without changing how the Mac charges.

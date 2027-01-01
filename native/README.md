@@ -1,12 +1,12 @@
-# Mac Telemetry 0.5.7
+# Mac Telemetry 0.5.8
 
-Open **Mac Telemetry 0.5.7.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
+Open **Mac Telemetry 0.5.8.app** on the Intel Mac running macOS 14 or newer. This patch shares preferences with earlier 0.5 builds. Quit that build before starting this one. MQTT publishing defaults to off. No Python, Intel Power Gadget or administrator privileges are required to run the app.
 
-[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.7) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
+[Download the prerelease](https://github.com/designmlm/macos-mqtt-telemetry/releases/tag/v0.5.8) · [Build and test](Verification.md) · [Home Assistant](HomeAssistant.md) · [Intel models](Compatibility.md)
 
 ## Settings
 
-In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to open the dashboard.
+In **Settings → General → Menu bar**, choose a live CPU, temperature, fan or power reading. It uses the existing refresh interval and disappears when paused or unavailable. Select **Start in the menu bar with the window closed** for quiet launches. Click the icon to see readings and MQTT status, refresh now or choose **Open Mac Telemetry**. With the window active, choose **Mac Telemetry → About Mac Telemetry** to check the version.
 
 Hover over a dashboard chart for the low and high of up to 30 recent readings. CPU usage uses a 0–100% scale. Temperature and fan charts adapt to the sampled range. Dual-fan Macs show both speeds instead. Starting monitoring or waking during monitoring starts a fresh series.
 
@@ -35,7 +35,7 @@ Open **Settings → Entity setup** for the in-app walkthrough or follow the [Hom
 
 ## What persists
 
-Drive selections, intervals, broker settings and the saved list of published readings persist locally. The MQTT password is stored in macOS Keychain. Closing the window keeps the app in the menu bar. Click the waveform icon to reopen it. Quit ends the process. The app installs no background service.
+Drive selections, intervals, broker settings and the saved list of published readings persist locally. The MQTT password is stored in macOS Keychain. Closing the window keeps the app in the menu bar. Choose **Open Mac Telemetry** from the waveform menu to reopen it. Quit ends the process. The app installs no background service.
 
 ## Command-line tools
 

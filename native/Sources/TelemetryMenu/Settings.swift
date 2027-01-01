@@ -302,7 +302,7 @@ private struct GeneralSettings: View {
                     Text(metric.title).tag(metric)
                 }
             }.frame(maxWidth: 310)
-            Text("Live values appear while monitoring. Click the menu bar icon to show the dashboard.")
+            Text("Live values appear while monitoring. Click the icon for readings, then choose Open Mac Telemetry for the dashboard.")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
             Text("Refresh intervals").font(.headline)
